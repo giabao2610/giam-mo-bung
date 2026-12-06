@@ -4,10 +4,8 @@
   --ink: #10343A;        /* mực xanh đậm */
   --muted: #5B7175;
   --line: #D3DFDC;
-  --tape: #F2C53D;       /* vàng sao */
+  --tape: #F2C53D;       /* vàng */
   --tape-deep: #D9A514;
-  --lv-low: #F2957A;     /* 1–2 sao */
-  --lv-high: #74C69D;    /* 4–5 sao */
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -247,13 +245,6 @@ button { font: inherit; color: inherit; }
 /* ===== Tổng kết tuần ===== */
 .summary { margin: 1rem 0 1.5rem; }
 
-.summary-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .verdict {
   margin: 0;
   font-family: var(--display);
@@ -263,35 +254,9 @@ button { font: inherit; color: inherit; }
   letter-spacing: -.005em;
 }
 
-.week-stars { display: flex; gap: .2rem; }
-
-.ws { position: relative; width: 1.6rem; height: 1.6rem; }
-
-.ws svg {
-  display: block;
-  width: 1.6rem;
-  height: 1.6rem;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-
-.ws-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 0;
-  overflow: hidden;
-  transition: width .3s cubic-bezier(.2, .8, .2, 1);
-}
-
-.ws-fill svg { fill: var(--tape); stroke: var(--ink); }
-
 .count { margin: .4rem 0 0; font-size: .9rem; color: var(--muted); }
 
-/* ===== Bảng tuần: 7 cột sao ===== */
+/* ===== Bảng tuần: 7 thanh ===== */
 .board { margin-bottom: 1rem; }
 
 .tracks, .labels {
@@ -332,13 +297,8 @@ button { font: inherit; color: inherit; }
   height: 0;
   background: var(--tape);
   border-top: 2px solid var(--ink);
-  transition: height .3s cubic-bezier(.2, .8, .2, 1), background-color .2s;
+  transition: height .3s cubic-bezier(.2, .8, .2, 1);
 }
-
-.track[data-level="1"] .fill,
-.track[data-level="2"] .fill { background: var(--lv-low); }
-.track[data-level="4"] .fill,
-.track[data-level="5"] .fill { background: var(--lv-high); }
 
 /* Hôm nay chưa chấm: dấu "+" ở đáy thanh để biết là bấm được */
 .track.is-today.is-empty::after {
@@ -376,8 +336,6 @@ button { font: inherit; color: inherit; }
   font-size: 1.25rem;
   line-height: 1;
 }
-
-.lab-val svg { width: .75rem; height: .75rem; fill: var(--ink); }
 
 .lab-day { font-size: .8rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .lab-date { font-size: .7rem; line-height: 1; color: var(--muted); }
