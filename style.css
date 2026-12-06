@@ -257,7 +257,7 @@ button { font: inherit; color: inherit; }
 .count { margin: .4rem 0 0; font-size: .9rem; color: var(--muted); }
 
 /* ===== Bảng tuần: 7 thanh ===== */
-.board { margin-bottom: 1rem; }
+.board { margin-bottom: 2rem; }
 
 .tracks, .labels {
   display: grid;
@@ -349,7 +349,52 @@ button { font: inherit; color: inherit; }
 
 .lab.is-future { opacity: .4; }
 
-.status { margin: 1rem 0 2rem; font-size: .875rem; min-height: 1.4em; }
+/* ===== Thông báo nổi ở cuối màn hình =====
+   Luôn nằm trong trang (không dùng hidden) để trình đọc màn hình đọc được nội dung mới.
+   Lúc ẩn thì trong suốt và không chặn chạm. */
+.toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: .6rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(16, 52, 58, .25);
+  font-size: .875rem;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translate(-50%, .75rem);
+  pointer-events: none;
+}
+
+.toast.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  transition: opacity .2s, transform .2s;
+}
+
+.toast-msg { margin: 0; }
+
+.toast-btn {
+  flex: none;
+  min-height: 2.25rem;
+  margin-right: -.4rem;
+  padding: .3rem .8rem;
+  background: var(--tape);
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* ===== Cẩm nang ===== */
 .tips { padding-top: 1rem; padding-bottom: 1rem; }

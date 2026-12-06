@@ -35,9 +35,9 @@
 
 <div class="info" id="info" role="dialog" aria-label="Cách chấm và dữ liệu" hidden>
   <h2>Cách chấm</h2>
-  <p>Chạm vào thanh của một ngày để chấm 1–5 điểm, càng cao càng nhiều điểm, hoặc kéo lên xuống. Muốn xóa thì kéo xuống dưới đáy thanh. Gợi ý: 5 điểm là làm đủ các chỉ tiêu trong Cẩm nang, 3 điểm là làm được khoảng một nửa.</p>
+  <p>Chạm vào thanh của một ngày để chấm 1–5 điểm, càng cao càng nhiều điểm, hoặc kéo lên xuống. Muốn xóa thì kéo xuống dưới đáy thanh. Chạm nhầm thì bấm “Hoàn tác” ở cuối màn hình. Gợi ý: 5 điểm là làm đủ các chỉ tiêu trong Cẩm nang, 3 điểm là làm được khoảng một nửa.</p>
   <h2>Dữ liệu</h2>
-  <p>Điểm chỉ lưu trên trình duyệt này, không gửi đi đâu. Xóa dữ liệu trình duyệt hoặc đổi máy thì sẽ mất. Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở.</p>
+  <p>Điểm chỉ lưu trên trình duyệt này, không gửi đi đâu. Xóa dữ liệu trình duyệt hoặc đổi máy thì sẽ mất. Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở. Trên điện thoại, nút “Tải bản sao lưu” mở bảng Chia sẻ: chọn “Lưu vào Tệp” để giữ tệp trong iCloud Drive hoặc trên máy.</p>
   <div class="info-actions">
     <button class="btn" id="export-btn" type="button">Tải bản sao lưu</button>
     <button class="btn" id="import-btn" type="button">Khôi phục từ bản sao lưu</button>
@@ -73,7 +73,6 @@
       <div class="tracks" id="tracks"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
   </section>
 
   <section class="view tips" id="view-cam-nang" role="tabpanel" aria-labelledby="tab-cam-nang" hidden>
@@ -177,6 +176,12 @@
   </section>
 </main>
 
-<script src="app.js"></script>
+<!-- Thông báo nổi ở cuối màn hình, dùng chung cho mọi tab. -->
+<div class="toast" id="toast">
+  <p class="toast-msg" id="status" role="status" aria-live="polite"></p>
+  <button class="toast-btn" id="toast-undo" type="button" hidden>Hoàn tác</button>
+</div>
+
+<script type="module" src="app.js"></script>
 </body>
 </html>
