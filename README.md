@@ -29,10 +29,11 @@ npm test
 
 ## Cách dùng
 
-- **Tuần:** mỗi ngày là một thanh. Chạm vào thanh để chấm 1–5 điểm (càng cao càng nhiều điểm), hoặc kéo lên xuống. Kéo xuống dưới đáy thanh để xóa. Phía trên là điểm trung bình của các ngày đã chấm.
-- Mỗi lần chạm hoặc kéo, cuối màn hình hiện thông báo kèm nút **Hoàn tác** trong 8 giây, để sửa khi chạm nhầm. Khi ô (i) đang mở, chạm ra ngoài chỉ đóng ô (i), không chấm điểm.
+- **Tuần:** mỗi ngày là một thanh. Chạm vào thanh để chấm 1–5 điểm (càng cao càng nhiều điểm), hoặc kéo lên xuống; trong lúc chạm, phía trên ngón tay hiện nhãn điểm (ví dụ "4 · Tốt"). Kéo xuống dưới đáy thanh để xóa. Phía trên là điểm trung bình của các ngày đã chấm.
+- Mỗi lần chạm hoặc kéo, cuối màn hình hiện thông báo kèm nút **Hoàn tác** trong 8 giây, để sửa khi chạm nhầm.
+- **8 tuần gần nhất:** biểu đồ dưới bảng, mỗi cột là điểm trung bình một tuần. Chạm một cột để xem tuần đó.
 - Dùng mũi tên để đổi tuần. Bấm vào tiêu đề tuần để mở lịch và nhảy tới tuần bất kỳ.
-- Nút (i) ở góc trên có hướng dẫn chấm và nút sao lưu dữ liệu.
+- Nút (i) ở góc trên mở bảng hướng dẫn chấm và các nút sao lưu dữ liệu. Chạm vùng tối bên ngoài, nút × hoặc phím Esc để đóng.
 - Bàn phím: Tab để chọn ngày, mũi tên lên xuống hoặc phím 0–5 để chấm.
 
 ## Dữ liệu
