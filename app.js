@@ -118,6 +118,7 @@ function setRating(key, n) {
 }
 
 const LABELS = ['', 'Ngày tệ', 'Chưa tốt', 'Tạm ổn', 'Tốt', 'Tuyệt vời'];
+const WEEK_LABELS = ['', 'Tuần tệ', 'Chưa tốt', 'Tạm ổn', 'Tốt', 'Tuyệt vời'];
 
 function weekStats(monday) {
   const tKey = keyOf(today());
@@ -157,11 +158,72 @@ function paintDay(key) {
 
 function renderSummary() {
   const ws = weekStats(ui.week);
-  $('#week-verdict').textContent = ws.rated ? LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
+  $('#week-verdict').textContent = ws.rated ? WEEK_LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
   $('#week-count').textContent = ws.rated
     ? `Trung bình ${fmt1(ws.avg)}/5 điểm, đã chấm ${ws.rated}/${ws.elapsed} ngày`
     : 'Chạm hoặc kéo thanh của từng ngày để chấm';
+  renderTrend();
 }
+
+/* ===== 8 tuần gần nhất: mỗi cột là điểm trung bình một tuần, chạm để xem tuần đó ===== */
+const TREND_WEEKS = 8;
+const trendEl = $('#trend');
+
+function renderTrend() {
+  const thisMon = mondayOf(today());
+  const viewedAgo = Math.round(daysBetween(ui.week, thisMon) / 7);
+  // Thường là 8 tuần tới tuần này; đang xem tuần cũ hơn thì dời khung để vẫn thấy tuần đó.
+  const end = viewedAgo < TREND_WEEKS ? thisMon : ui.week;
+  const viewedKey = keyOf(ui.week);
+  const weeks = Array.from({ length: TREND_WEEKS }, (_, i) => {
+    const mon = addDays(end, -7 * (TREND_WEEKS - 1 - i));
+    return { mon, key: keyOf(mon), ws: weekStats(mon) };
+  });
+
+  trendEl.innerHTML = weeks.map(({ mon, key, ws }) => {
+    const sel = key === viewedKey;
+    const range = `${shortDate(mon)} – ${shortDate(addDays(mon, 6))}`;
+    const val = ws.rated ? `trung bình ${fmt1(ws.avg)} điểm` : 'chưa chấm';
+    // Chỉ ghi số cho tuần đang xem; các tuần khác đọc theo chiều cao cột, số có trong title/aria-label.
+    return `<button class="tcol${sel ? ' is-selected' : ''}" type="button" data-week="${key}"
+      aria-label="Tuần ${range}: ${val}"${sel ? ' aria-current="true"' : ''} title="${range}: ${val}">
+      <span class="tplot">${ws.rated ? `<span class="tbar"></span>${sel ? `<span class="tval">${fmt1(ws.avg)}</span>` : ''}` : ''}</span>
+      <span class="tlab">${mon.getDate()}/${mon.getMonth() + 1}</span>
+    </button>`;
+  }).join('');
+
+  // Chiều cao đặt qua CSSOM (CSP không cho thuộc tính style trong HTML).
+  trendEl.querySelectorAll('.tcol').forEach((col, i) => {
+    col.style.setProperty('--f', String(weeks[i].ws.avg / 5));
+  });
+}
+
+trendEl.addEventListener('click', e => {
+  const col = e.target.closest('[data-week]');
+  if (!col) return;
+  ui.week = fromKey(col.dataset.week);
+  renderWeek();
+  // Cột vừa bấm bị dựng lại; trả focus về cột đang xem để người dùng bàn phím không bị mất chỗ.
+  trendEl.querySelector('.is-selected')?.focus();
+});
+
+/* ===== Nhãn điểm nổi phía trên ngón tay khi chạm/kéo (ngón tay che mất phần vàng) ===== */
+const boardEl = $('.board');
+const bubble = $('#bubble');
+
+function showBubble(track, n) {
+  bubble.textContent = n ? `${n} · ${LABELS[n]}` : 'Xóa điểm';
+  bubble.hidden = false;
+  const b = boardEl.getBoundingClientRect();
+  const t = track.getBoundingClientRect();
+  const half = bubble.offsetWidth / 2;
+  // Giữ nhãn trong màn hình ở cột đầu và cột cuối.
+  const x = Math.min(Math.max(t.left - b.left + t.width / 2, half - 12), b.width - half + 12);
+  bubble.style.left = `${x}px`;
+  bubble.style.top = `${t.bottom - b.top - (t.height * n) / 5}px`;
+}
+
+const hideBubble = () => { bubble.hidden = true; };
 
 function renderWeek() {
   const mon = ui.week;
@@ -179,7 +241,7 @@ function renderWeek() {
     const name = `${DAY_NAMES[x.date.getDay()]} ${shortDate(x.date)}`;
     if (x.future) return `<div class="track is-future" data-key="${x.key}" aria-hidden="true"></div>`;
     return `<div class="track${x.key === tKey ? ' is-today' : ''}" data-key="${x.key}" role="slider" tabindex="0" aria-label="${name}"
-      aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span class="fill"></span></div>`;
+      aria-orientation="vertical" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span class="fill"></span></div>`;
   }).join('');
 
   $('#labels').innerHTML = ws.days.map(x =>
@@ -206,16 +268,16 @@ tracksEl.addEventListener('pointerdown', e => {
   // Chỉ nhận chuột trái, ngón tay, bút. Chuột phải (kể cả Ctrl+bấm trên Mac) không chấm.
   if (!track || drag || e.button !== 0 || e.ctrlKey) return;
   e.preventDefault();
-  // Ô (i) đang mở thì cú chạm này chỉ để đóng nó, không chấm điểm.
-  if (!info.hidden) { setInfo(false); return; }
   if (blocked) { notify(NEWER_MSG, { ms: 8000 }); return; }
   track.setPointerCapture(e.pointerId);
   const key = track.dataset.key;
   drag = { track, key, id: e.pointerId, start: data.days[key] || 0 };
   track.classList.add('is-dragging');
-  setRating(key, levelAt(track, e.clientY));
+  const n = levelAt(track, e.clientY);
+  setRating(key, n);
   paintDay(key);
   renderSummary();
+  showBubble(track, n);
 });
 
 tracksEl.addEventListener('pointermove', e => {
@@ -225,6 +287,7 @@ tracksEl.addEventListener('pointermove', e => {
     setRating(drag.key, n);
     paintDay(drag.key);
     renderSummary();
+    showBubble(drag.track, n);
   }
 });
 
@@ -233,6 +296,7 @@ function endDrag(e, cancelled) {
   const { track, key, start } = drag;
   drag = null;
   track.classList.remove('is-dragging');
+  hideBubble();
   if (cancelled) setRating(key, start);
   const end = data.days[key] || 0;
   if (end !== start && save()) offerUndo(key, start, end);
@@ -315,22 +379,24 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-action="to-this-week"]')) { ui.week = mondayOf(today()); renderWeek(); }
 });
 
-/* ===== Ô thông tin (i) ===== */
+/* ===== Bảng (i): <dialog> mở bằng showModal(), trượt lên từ cạnh dưới =====
+   Trình duyệt tự lo nền tối, phím Esc, giữ focus bên trong và trả focus về nút (i) khi đóng. */
 const infoBtn = $('#info-btn');
 const info = $('#info');
 
 function setInfo(open) {
-  info.hidden = !open;
-  infoBtn.setAttribute('aria-expanded', String(open));
+  if (open && !info.open) info.showModal();
+  else if (!open && info.open) info.close();
 }
 
-infoBtn.addEventListener('click', () => setInfo(info.hidden));
-document.addEventListener('click', e => {
-  if (!info.hidden && !info.contains(e.target) && !infoBtn.contains(e.target)) setInfo(false);
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !info.hidden) { setInfo(false); infoBtn.focus(); }
-});
+infoBtn.addEventListener('click', () => setInfo(true));
+$('#info-close').addEventListener('click', () => setInfo(false));
+// Chạm vào nền tối bên ngoài: sự kiện rơi vào chính <dialog> (nội dung nằm trong .sheet-body).
+info.addEventListener('click', e => { if (e.target === info) setInfo(false); });
+
+// Đã mở từ màn hình chính thì không cần nhắc thêm vào màn hình chính.
+const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+$('#home-hint').hidden = standalone;
 
 /* ===== Chuyển tab (theo #hash, ví dụ .../#cam-nang) ===== */
 const VIEWS = ['tuan', 'cam-nang'];

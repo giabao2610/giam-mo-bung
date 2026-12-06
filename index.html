@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Giảm mỡ bụng">
@@ -26,24 +26,33 @@
         <button class="tab" role="tab" id="tab-tuan" aria-controls="view-tuan" data-view="tuan">Tuần</button>
         <button class="tab" role="tab" id="tab-cam-nang" aria-controls="view-cam-nang" data-view="cam-nang">Cẩm nang</button>
       </nav>
-      <button class="info-btn" id="info-btn" type="button" aria-expanded="false" aria-controls="info" aria-label="Cách chấm và dữ liệu">
+      <button class="info-btn" id="info-btn" type="button" aria-haspopup="dialog" aria-controls="info" aria-label="Cách chấm và dữ liệu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle class="dot" cx="12" cy="7.6" r="1.1"/></svg>
       </button>
     </div>
   </div>
 </header>
 
-<div class="info" id="info" role="dialog" aria-label="Cách chấm và dữ liệu" hidden>
-  <h2>Cách chấm</h2>
-  <p>Chạm vào thanh của một ngày để chấm 1–5 điểm, càng cao càng nhiều điểm, hoặc kéo lên xuống. Muốn xóa thì kéo xuống dưới đáy thanh. Chạm nhầm thì bấm “Hoàn tác” ở cuối màn hình. Gợi ý: 5 điểm là làm đủ các chỉ tiêu trong Cẩm nang, 3 điểm là làm được khoảng một nửa.</p>
-  <h2>Dữ liệu</h2>
-  <p>Điểm chỉ lưu trên trình duyệt này, không gửi đi đâu. Xóa dữ liệu trình duyệt hoặc đổi máy thì sẽ mất. Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở. Trên điện thoại, nút “Tải bản sao lưu” mở bảng Chia sẻ: chọn “Lưu vào Tệp” để giữ tệp trong iCloud Drive hoặc trên máy.</p>
-  <div class="info-actions">
-    <button class="btn" id="export-btn" type="button">Tải bản sao lưu</button>
-    <button class="btn" id="import-btn" type="button">Khôi phục từ bản sao lưu</button>
-    <input type="file" id="import-file" accept="application/json,.json" hidden>
+<!-- Bảng trượt lên từ cạnh dưới. Mở bằng showModal(): có nền tối che trang nên không chạm nhầm vào thanh. -->
+<dialog class="sheet" id="info" aria-label="Cách chấm và dữ liệu">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2>Cách chấm</h2>
+      <button class="sheet-close" id="info-close" type="button" aria-label="Đóng">×</button>
+    </div>
+    <p>Chạm vào thanh của một ngày để chấm 1–5 điểm, hoặc kéo lên xuống. Kéo xuống dưới đáy thanh để xóa. Chạm nhầm thì bấm “Hoàn tác”.</p>
+    <p>Gợi ý: 5 điểm là làm đủ các chỉ tiêu trong Cẩm nang, 3 điểm là làm được khoảng một nửa.</p>
+    <h2>Dữ liệu</h2>
+    <p>Điểm chỉ lưu trên máy này, không gửi đi đâu. Xóa app hoặc đổi máy là mất, nên thỉnh thoảng sao lưu.</p>
+    <p id="home-hint">Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở.</p>
+    <div class="info-actions">
+      <button class="btn" id="export-btn" type="button">Tải bản sao lưu</button>
+      <button class="btn" id="import-btn" type="button">Khôi phục từ bản sao lưu</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+    <p class="sheet-note">Trên điện thoại, nút sao lưu mở bảng Chia sẻ: chọn “Lưu vào Tệp”.</p>
   </div>
-</div>
+</dialog>
 
 <main class="wrap">
 
@@ -72,6 +81,12 @@
     <div class="board">
       <div class="tracks" id="tracks"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
+      <div class="bubble" id="bubble" aria-hidden="true" hidden></div>
+    </div>
+
+    <div class="trend">
+      <h3 class="trend-title">8 tuần gần nhất</h3>
+      <div class="trend-cols" id="trend"></div>
     </div>
   </section>
 
@@ -164,10 +179,10 @@
             <tr><th scope="col"></th><th scope="col">Vận động</th><th scope="col">Ăn uống</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Thứ 2 – Thứ 6</th><td>Thang bộ, đi bộ sau bữa trưa, đứng dậy mỗi giờ. Thứ 2, 4, 6 thêm 10 phút tư thế. Tối nếu được: đi bộ trong trung tâm thương mại, máy đi bộ hoặc bơi 30 phút</td><td>Sáng: cà phê đen, hoặc trứng và sữa không đường. Trưa, tối: bớt ⅓ cơm, thêm đạm</td></tr>
-            <tr><th scope="row">Thứ 7</th><td>Bơi 45–60 phút, bơi vòng liên tục</td><td>Bữa sau khi bơi nhiều đạm, không nước ngọt</td></tr>
-            <tr><th scope="row">Chủ nhật</th><td>Cầu lông khoảng 1 tiếng, ưu tiên đánh đơn. Đo vòng bụng buổi sáng</td><td>Nước lọc hoặc trà đá, không bia, không trà sữa</td></tr>
-            <tr><th scope="row">Mỗi ngày</th><td>Ngủ trước 23:30</td><td>Không ăn thêm sau 19:30</td></tr>
+            <tr><th scope="row">Thứ 2 – Thứ 6</th><td data-label="Vận động">Thang bộ, đi bộ sau bữa trưa, đứng dậy mỗi giờ. Thứ 2, 4, 6 thêm 10 phút tư thế. Tối nếu được: đi bộ trong trung tâm thương mại, máy đi bộ hoặc bơi 30 phút</td><td data-label="Ăn uống">Sáng: cà phê đen, hoặc trứng và sữa không đường. Trưa, tối: bớt ⅓ cơm, thêm đạm</td></tr>
+            <tr><th scope="row">Thứ 7</th><td data-label="Vận động">Bơi 45–60 phút, bơi vòng liên tục</td><td data-label="Ăn uống">Bữa sau khi bơi nhiều đạm, không nước ngọt</td></tr>
+            <tr><th scope="row">Chủ nhật</th><td data-label="Vận động">Cầu lông khoảng 1 tiếng, ưu tiên đánh đơn. Đo vòng bụng buổi sáng</td><td data-label="Ăn uống">Nước lọc hoặc trà đá, không bia, không trà sữa</td></tr>
+            <tr><th scope="row">Mỗi ngày</th><td data-label="Vận động">Ngủ trước 23:30</td><td data-label="Ăn uống">Không ăn thêm sau 19:30</td></tr>
           </tbody>
         </table>
       </div>
