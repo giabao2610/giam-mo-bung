@@ -7,14 +7,18 @@
 - Làm sau khi bản web đầu tiên đã ổn.
 - Chỉ chạy trên máy, không đồng bộ. Dữ liệu mất thì thôi.
 
-## 2. AI miễn phí chấm sao từ thông tin nhập trong ngày
+## 2. Ghi chú cho từng ngày
 
-- Cuối ngày gõ vài dòng (ăn gì, uống gì, đi bao nhiêu bước), AI chấm thay cho việc tự chấm theo cảm nhận.
+- Nhấn vào một ngày trên bảng tuần để thêm vài dòng ghi chú cho ngày đó.
+
+## 3. AI miễn phí chấm sao từ thông tin nhập trong ngày
+
+- Từ ghi chú trong ngày (ý tưởng 2: ăn gì, uống gì, đi bao nhiêu bước), AI chấm thay cho việc tự chấm theo cảm nhận.
 - Có thể chọn một dịch vụ có gói miễn phí (Google AI Studio, Groq, OpenRouter…). Gói miễn phí thay đổi thường xuyên, nên kiểm tra lại lúc làm.
 - **Khóa API** không được để trong code, vì repo trang web là public.
 - **Riêng tư:** thông tin ăn uống sẽ được gửi cho nhà cung cấp AI. Gói miễn phí thường được dùng dữ liệu để huấn luyện.
 
-## 3. Kết nối app Sức khỏe trên điện thoại
+## 4. Kết nối app Sức khỏe trên điện thoại
 
 - Lấy số bước, giấc ngủ, cân nặng để hỗ trợ chấm điểm.
 - Trang web **không đọc trực tiếp được** Apple Health. Muốn đọc phải là app native, nên hợp để làm cùng ý tưởng 1.

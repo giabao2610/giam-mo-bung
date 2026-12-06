@@ -68,12 +68,9 @@ function save() {
 
 let data = loadData();
 
-const ratingOf = date => data.days[keyOf(date)] || 0;
-
-function setRating(date, n) {
-  if (n) data.days[keyOf(date)] = n;
-  else delete data.days[keyOf(date)];
-  save();
+function setRating(key, n) {
+  if (n) data.days[key] = n;
+  else delete data.days[key];
 }
 
 const LABELS = ['', 'Ngày tệ', 'Chưa tốt', 'Tạm ổn', 'Tốt', 'Tuyệt vời'];
@@ -86,128 +83,57 @@ function weekStats(monday) {
     const key = keyOf(date);
     days.push({ date, key, future: key > tKey, stars: data.days[key] || 0 });
   }
-  const rated = days.filter(d => d.stars);
+  // Chỉ tính ngày đã qua (phòng khi đồng hồ máy bị chỉnh lùi hoặc khôi phục bản sao lưu).
+  const rated = days.filter(d => d.stars && !d.future);
   const avg = rated.length ? rated.reduce((s, d) => s + d.stars, 0) / rated.length : 0;
   return { days, rated: rated.length, elapsed: days.filter(d => !d.future).length, avg };
 }
 
-/* ===== Sao trên dải thước dây ===== */
-const STAR_PATH = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
-const starSVG = cls => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`;
-const starStack = () => `${starSVG('star-empty')}<span class="star-fill">${starSVG('star-full')}</span>`;
-
-function ticksSVG() {
-  let lines = '';
-  for (let i = 0; i <= 100; i++) {
-    const h = i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6;
-    lines += `<line x1="${i}" x2="${i}" y1="0" y2="${h}" vector-effect="non-scaling-stroke"/>`;
-  }
-  return `<svg class="band-ticks" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
-}
-
-document.querySelectorAll('.band').forEach(b => b.insertAdjacentHTML('afterbegin', ticksSVG()));
-
-/* stars có thể lẻ nửa (tuần), ví dụ 3,5 sao. */
-function paintStars(container, stars) {
-  container.querySelectorAll('.star-fill').forEach((f, i) => {
-    f.style.width = `${Math.max(0, Math.min(1, stars - i)) * 100}%`;
-  });
-}
-
 /* ===== Trạng thái giao diện ===== */
 const ui = {
-  view: 'ngay',
-  day: today(),
+  view: 'tuan',
   week: mondayOf(today()),
   todayKey: keyOf(today()),
 };
 
-/* ===== Chọn ngày bằng lịch của máy ===== */
-function openPicker(input, date) {
-  input.max = keyOf(today());
-  input.value = keyOf(date);
-  if (typeof input.showPicker === 'function') {
-    try { input.showPicker(); return; } catch (_) { /* dùng cách dưới */ }
-  }
-  input.focus();
-  input.click();
+/* ===== Sao ===== */
+const STAR_PATH = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
+const starSVG = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`;
+
+/* Sao trung bình của tuần: có thể lẻ nửa sao. */
+const weekStarsEl = $('#week-stars');
+weekStarsEl.innerHTML = [0, 1, 2, 3, 4]
+  .map(() => `<span class="ws">${starSVG()}<span class="ws-fill">${starSVG()}</span></span>`).join('');
+
+/* ===== Bảng tuần: mỗi ngày là một thanh, chạm hoặc kéo để chấm ===== */
+const tracksEl = $('#tracks');
+
+/* Vẽ lại một ngày sau khi đổi số sao (không dựng lại cả bảng, để giữ focus khi dùng bàn phím). */
+function paintDay(key) {
+  const n = data.days[key] || 0;
+  const track = tracksEl.querySelector(`.track[data-key="${key}"]`);
+  if (!track) return;
+  track.querySelector('.fill').style.height = `${n * 20}%`;
+  track.classList.toggle('is-empty', !n);
+  track.dataset.level = String(n);
+  track.setAttribute('aria-valuenow', String(n));
+  track.setAttribute('aria-valuetext', n ? `${n} sao, ${LABELS[n]}` : 'chưa chấm');
+  $(`#labels .lab[data-key="${key}"] .lab-val`).innerHTML = n ? `${n}${starSVG()}` : '–';
 }
 
-function pickedDate(input) {
-  if (!KEY_RE.test(input.value)) return null;
-  const d = fromKey(input.value);
-  return d > today() ? today() : d;
+function renderSummary() {
+  const ws = weekStats(ui.week);
+  const shown = Math.round(ws.avg * 2) / 2;
+  weekStarsEl.querySelectorAll('.ws-fill').forEach((f, i) => {
+    f.style.width = `${Math.max(0, Math.min(1, shown - i)) * 100}%`;
+  });
+  weekStarsEl.hidden = !ws.rated;
+  weekStarsEl.setAttribute('aria-label', `Trung bình ${fmt1(ws.avg)} trên 5 sao`);
+  $('#week-verdict').textContent = ws.rated ? LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
+  $('#week-count').textContent = ws.rated
+    ? `Trung bình ${fmt1(ws.avg)} sao, đã chấm ${ws.rated}/${ws.elapsed} ngày`
+    : 'Chạm hoặc kéo thanh của từng ngày để chấm';
 }
-
-/* ===== Trang Ngày ===== */
-const rateEl = $('#rate');
-rateEl.innerHTML = [1, 2, 3, 4, 5].map(n =>
-  `<button class="rate-btn" type="button" data-n="${n}" aria-label="${n} sao: ${LABELS[n]}">${starStack()}</button>`
-).join('');
-
-function renderDay() {
-  const d = ui.day;
-  const sel = keyOf(d);
-  const tKey = keyOf(today());
-  const diff = daysBetween(d, today());
-  const r = ratingOf(d);
-
-  $('#day-title').textContent = `${DAY_NAMES[d.getDay()]}, ${shortDate(d)}`;
-  $('#day-sub').innerHTML = diff === 0
-    ? 'Hôm nay'
-    : `${diff === 1 ? 'Hôm qua' : `${diff} ngày trước`}. <button class="link-btn" type="button" data-action="to-today">Về hôm nay</button>`;
-
-  const mon = mondayOf(d);
-  $('#chips').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
-    const date = addDays(mon, i);
-    const key = keyOf(date);
-    const s = data.days[key] || 0;
-    const cls = ['chip', key === sel && 'is-sel', key === tKey && 'is-today'].filter(Boolean).join(' ');
-    const name = `${DAY_NAMES[date.getDay()]} ${shortDate(date)}, ${s ? `${s} sao` : 'chưa chấm'}`;
-    return `<button class="${cls}" type="button" data-key="${key}"${key > tKey ? ' disabled' : ''} aria-pressed="${key === sel}" aria-label="${name}">
-      <span class="chip-day">${DAY_SHORT[date.getDay()]}</span>
-      <span class="chip-date">${date.getDate()}</span>
-      <span class="chip-val">${s ? `${s}${starSVG('chip-star')}` : '–'}</span>
-    </button>`;
-  }).join('');
-  $('#strip-next').disabled = mon >= mondayOf(today());
-
-  paintStars(rateEl, r);
-  rateEl.querySelectorAll('.rate-btn').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === r)));
-  $('#day-verdict').textContent = r ? LABELS[r] : (diff === 0 ? 'Hôm nay bạn thấy thế nào?' : 'Ngày này bạn thấy thế nào?');
-}
-
-rateEl.addEventListener('click', e => {
-  const btn = e.target.closest('.rate-btn');
-  if (!btn) return;
-  const n = Number(btn.dataset.n);
-  setRating(ui.day, n === ratingOf(ui.day) ? 0 : n);
-  renderDay();
-});
-
-$('#chips').addEventListener('click', e => {
-  const chip = e.target.closest('.chip');
-  if (!chip || chip.disabled) return;
-  ui.day = fromKey(chip.dataset.key);
-  renderDay();
-});
-
-$('#strip-prev').addEventListener('click', () => { ui.day = addDays(ui.day, -7); renderDay(); });
-$('#strip-next').addEventListener('click', () => {
-  const next = addDays(ui.day, 7);
-  ui.day = next > today() ? today() : next;
-  renderDay();
-});
-
-$('#day-title-btn').addEventListener('click', () => openPicker($('#day-picker'), ui.day));
-$('#day-picker').addEventListener('change', e => {
-  const d = pickedDate(e.target);
-  if (d) { ui.day = d; renderDay(); }
-});
-
-/* ===== Trang Tuần ===== */
-const weekBand = $('#week-band');
-weekBand.querySelector('.stars').innerHTML = [0, 1, 2, 3, 4].map(() => `<span class="star-slot">${starStack()}</span>`).join('');
 
 function renderWeek() {
   const mon = ui.week;
@@ -221,58 +147,138 @@ function renderWeek() {
     : `${weeksAgo === 1 ? 'Tuần trước' : `${weeksAgo} tuần trước`}. <button class="link-btn" type="button" data-action="to-this-week">Về tuần này</button>`;
   $('#week-next').disabled = weeksAgo <= 0;
 
-  // Dải sao làm tròn tới nửa sao, chữ thì ghi số trung bình chính xác.
-  paintStars(weekBand, Math.round(ws.avg * 2) / 2);
-  weekBand.querySelector('.stars').setAttribute('aria-label',
-    ws.rated ? `Trung bình ${fmt1(ws.avg)} trên 5 sao` : 'Chưa chấm ngày nào');
-  $('#week-verdict').textContent = ws.rated ? LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
-  $('#week-count').textContent = ws.rated
-    ? `Trung bình ${fmt1(ws.avg)} sao, đã chấm ${ws.rated}/${ws.elapsed} ngày`
-    : `Đã chấm 0/${ws.elapsed} ngày`;
-
-  $('#week-bars').innerHTML = ws.days.map(x => {
+  tracksEl.innerHTML = ws.days.map(x => {
     const name = `${DAY_NAMES[x.date.getDay()]} ${shortDate(x.date)}`;
-    const cls = ['wbar', x.key === tKey && 'is-today', !x.stars && 'is-off'].filter(Boolean).join(' ');
-    const fill = x.stars ? `<span class="wbar-fill" style="height:${x.stars * 20}%"></span>` : '';
-    const val = x.stars ? `${x.stars}${starSVG('wbar-star')}` : '–';
-    return `<button class="${cls}" type="button" data-key="${x.key}"${x.future ? ' disabled' : ''} aria-label="${name}: ${x.stars ? `${x.stars} sao` : 'chưa chấm'}, mở ngày này">
-      <span class="wbar-track">${fill}</span>
-      <span class="wbar-val">${val}</span>
-      <span class="wbar-day">${DAY_SHORT[x.date.getDay()]}</span>
-    </button>`;
+    if (x.future) return `<div class="track is-future" data-key="${x.key}" aria-hidden="true"></div>`;
+    return `<div class="track${x.key === tKey ? ' is-today' : ''}" data-key="${x.key}" role="slider" tabindex="0" aria-label="${name}"
+      aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span class="fill"></span></div>`;
   }).join('');
+
+  $('#labels').innerHTML = ws.days.map(x =>
+    `<span class="lab${x.key === tKey ? ' is-today' : ''}${x.future ? ' is-future' : ''}" data-key="${x.key}">
+      <span class="lab-val">–</span>
+      <span class="lab-day">${DAY_SHORT[x.date.getDay()]}</span>
+      <span class="lab-date">${shortDate(x.date)}</span>
+    </span>`).join('');
+
+  ws.days.forEach(x => { if (!x.future) paintDay(x.key); });
+  renderSummary();
 }
 
-$('#week-bars').addEventListener('click', e => {
-  const bar = e.target.closest('.wbar');
-  if (!bar || bar.disabled) return;
-  ui.day = fromKey(bar.dataset.key);
-  go('ngay');
+function levelAt(track, clientY) {
+  const r = track.getBoundingClientRect();
+  const frac = (r.bottom - clientY) / r.height;
+  return Math.max(0, Math.min(5, Math.ceil(frac * 5)));
+}
+
+let drag = null;
+
+tracksEl.addEventListener('pointerdown', e => {
+  const track = e.target.closest('.track[role="slider"]');
+  if (!track || drag) return;
+  e.preventDefault();
+  track.setPointerCapture(e.pointerId);
+  const key = track.dataset.key;
+  drag = { track, key, id: e.pointerId, start: data.days[key] || 0 };
+  track.classList.add('is-dragging');
+  setRating(key, levelAt(track, e.clientY));
+  paintDay(key);
+  renderSummary();
 });
 
+tracksEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const n = levelAt(drag.track, e.clientY);
+  if (n !== (data.days[drag.key] || 0)) {
+    setRating(drag.key, n);
+    paintDay(drag.key);
+    renderSummary();
+  }
+});
+
+function endDrag(e, cancelled) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { track, key, start } = drag;
+  drag = null;
+  track.classList.remove('is-dragging');
+  if (cancelled) setRating(key, start);
+  save();
+  paintDay(key);
+  renderSummary();
+}
+
+tracksEl.addEventListener('pointerup', e => endDrag(e, false));
+tracksEl.addEventListener('pointercancel', e => endDrag(e, true));
+
+tracksEl.addEventListener('keydown', e => {
+  const track = e.target.closest('.track[role="slider"]');
+  if (!track) return;
+  const key = track.dataset.key;
+  const cur = data.days[key] || 0;
+  let n = null;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') n = Math.min(5, cur + 1);
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') n = Math.max(0, cur - 1);
+  else if (e.key === 'Home' || e.key === 'Delete' || e.key === 'Backspace') n = 0;
+  else if (e.key === 'End') n = 5;
+  else if (/^[0-5]$/.test(e.key)) n = Number(e.key);
+  if (n === null) return;
+  e.preventDefault();
+  setRating(key, n);
+  save();
+  paintDay(key);
+  renderSummary();
+});
+
+/* ===== Đổi tuần ===== */
 $('#week-prev').addEventListener('click', () => { ui.week = addDays(ui.week, -7); renderWeek(); });
 $('#week-next').addEventListener('click', () => {
   if (ui.week < mondayOf(today())) { ui.week = addDays(ui.week, 7); renderWeek(); }
 });
 
-$('#week-title-btn').addEventListener('click', () => openPicker($('#week-picker'), ui.week));
+$('#week-title-btn').addEventListener('click', () => {
+  const input = $('#week-picker');
+  input.max = keyOf(today());
+  input.value = keyOf(ui.week);
+  if (typeof input.showPicker === 'function') {
+    try { input.showPicker(); return; } catch (_) { /* dùng cách dưới */ }
+  }
+  input.focus();
+  input.click();
+});
+
 $('#week-picker').addEventListener('change', e => {
-  const d = pickedDate(e.target);
-  if (d) { ui.week = mondayOf(d); renderWeek(); }
+  if (!KEY_RE.test(e.target.value)) return;
+  const d = fromKey(e.target.value);
+  ui.week = mondayOf(d > today() ? today() : d);
+  renderWeek();
 });
 
 document.addEventListener('click', e => {
-  const btn = e.target.closest('[data-action]');
-  if (!btn) return;
-  if (btn.dataset.action === 'to-today') { ui.day = today(); renderDay(); }
-  if (btn.dataset.action === 'to-this-week') { ui.week = mondayOf(today()); renderWeek(); }
+  if (e.target.closest('[data-action="to-this-week"]')) { ui.week = mondayOf(today()); renderWeek(); }
 });
 
-/* ===== Chuyển tab (theo #hash để mở thẳng được, ví dụ .../#cam-nang) ===== */
-const VIEWS = ['ngay', 'tuan', 'cam-nang'];
+/* ===== Ô thông tin (i) ===== */
+const infoBtn = $('#info-btn');
+const info = $('#info');
+
+function setInfo(open) {
+  info.hidden = !open;
+  infoBtn.setAttribute('aria-expanded', String(open));
+}
+
+infoBtn.addEventListener('click', () => setInfo(info.hidden));
+document.addEventListener('click', e => {
+  if (!info.hidden && !info.contains(e.target) && !infoBtn.contains(e.target)) setInfo(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !info.hidden) { setInfo(false); infoBtn.focus(); }
+});
+
+/* ===== Chuyển tab (theo #hash, ví dụ .../#cam-nang) ===== */
+const VIEWS = ['tuan', 'cam-nang'];
 
 function show(view) {
-  if (!VIEWS.includes(view)) view = 'ngay';
+  if (!VIEWS.includes(view)) view = 'tuan';
   ui.view = view;
   for (const v of VIEWS) {
     $(`#view-${v}`).hidden = v !== view;
@@ -280,7 +286,6 @@ function show(view) {
     tab.setAttribute('aria-selected', String(v === view));
     tab.tabIndex = v === view ? 0 : -1;
   }
-  if (view === 'ngay') renderDay();
   if (view === 'tuan') renderWeek();
 }
 
@@ -294,7 +299,7 @@ window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    if (tab.dataset.view === 'ngay' && ui.view === 'ngay') ui.day = today();
+    if (tab.dataset.view === 'tuan' && ui.view === 'tuan') ui.week = mondayOf(today());
     go(tab.dataset.view);
   });
 });
@@ -302,20 +307,17 @@ document.querySelectorAll('.tab').forEach(tab => {
 $('.tabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   e.preventDefault();
-  const step = e.key === 'ArrowRight' ? 1 : VIEWS.length - 1;
-  const next = VIEWS[(VIEWS.indexOf(ui.view) + step) % VIEWS.length];
+  const next = VIEWS[(VIEWS.indexOf(ui.view) + 1) % VIEWS.length];
   go(next);
   $(`#tab-${next}`).focus();
 });
 
-/* Để app mở qua đêm: sang ngày mới thì tự nhảy về hôm nay. */
+/* Để app mở qua đêm: sang ngày mới thì vẽ lại (và sang tuần mới nếu cần). */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   const tKey = keyOf(today());
   if (tKey === ui.todayKey) return;
-  const prevToday = fromKey(ui.todayKey);
-  if (keyOf(ui.day) === ui.todayKey) ui.day = today();
-  if (keyOf(ui.week) === keyOf(mondayOf(prevToday))) ui.week = mondayOf(today());
+  if (keyOf(ui.week) === keyOf(mondayOf(fromKey(ui.todayKey)))) ui.week = mondayOf(today());
   ui.todayKey = tKey;
   show(ui.view);
 });
@@ -331,6 +333,7 @@ $('#export-btn').addEventListener('click', () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setInfo(false);
   setStatus(`Đã tải bản sao lưu (${Object.keys(data.days).length} ngày đã chấm).`);
 });
 
@@ -340,6 +343,7 @@ $('#import-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  setInfo(false);
   let parsed = null;
   try { parsed = JSON.parse(await file.text()); } catch (_) { /* báo lỗi bên dưới */ }
   if (!isValidData(parsed)) {
