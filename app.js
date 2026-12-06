@@ -1,9 +1,7 @@
-'use strict';
+import { STORE_KEY, KEY_RE, freshData, parseData } from './data.js';
 
 /* ===== Tiện ích ===== */
 const $ = sel => document.querySelector(sel);
-
-function setStatus(msg) { $('#status').textContent = msg; }
 
 /* ===== Ngày tháng: dùng giờ của máy, không dùng UTC ===== */
 const DAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -23,46 +21,92 @@ function shortDate(d) {
   return d.getFullYear() === today().getFullYear() ? s : `${s}/${d.getFullYear()}`;
 }
 
-/* ===== Dữ liệu =====
-   { version: 1, days: { "2026-12-06": 4 } }: điểm bạn tự chấm cho từng ngày (1–5).
-   Lưu trong localStorage của trình duyệt. */
-const STORE_KEY = 'giam-mo-bung:v2';
-const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dayName = key => { const d = fromKey(key); return `${DAY_NAMES[d.getDay()]} ${shortDate(d)}`; };
 
-const isPlainObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
-const isRating = v => Number.isInteger(v) && v >= 1 && v <= 5;
+/* ===== Thông báo: nổi ở cuối màn hình, thấy được ở mọi tab ===== */
+const toastEl = $('#toast');
+const toastMsg = $('#status');
+const toastUndo = $('#toast-undo');
+let toastTimer = 0;
+let toastMs = 0;
+let undoable = null; // lần chạm/kéo gần nhất { key, from, to }, chỉ có khi nút Hoàn tác đang hiện
 
-function isValidData(d) {
-  return isPlainObject(d) && isPlainObject(d.days)
-    && Object.entries(d.days).every(([k, v]) => KEY_RE.test(k) && isRating(v));
+function notify(msg, { ms = 5000, undo = null } = {}) {
+  clearTimeout(toastTimer);
+  undoable = undo;
+  toastUndo.hidden = !undo;
+  toastMsg.textContent = msg;
+  toastEl.classList.add('is-shown');
+  toastMs = ms;
+  toastTimer = setTimeout(hideToast, ms);
 }
 
-const freshData = () => ({ version: 1, days: {} });
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoable = null;
+  toastUndo.hidden = true;
+  toastMsg.textContent = '';
+  toastEl.classList.remove('is-shown');
+}
+
+/* Không tự ẩn khi đang trỏ hoặc focus vào thông báo, để kịp bấm Hoàn tác. */
+const holdToast = () => clearTimeout(toastTimer);
+const releaseToast = () => {
+  clearTimeout(toastTimer);
+  if (toastEl.classList.contains('is-shown')) toastTimer = setTimeout(hideToast, toastMs);
+};
+toastEl.addEventListener('pointerenter', holdToast);
+toastEl.addEventListener('pointerleave', releaseToast);
+toastEl.addEventListener('focusin', holdToast);
+toastEl.addEventListener('focusout', releaseToast);
+
+toastUndo.addEventListener('click', () => {
+  const change = undoable;
+  hideToast();
+  if (change) undoChange(change);
+});
+
+/* ===== Dữ liệu (cấu trúc và cách kiểm tra: xem data.js) ===== */
+const NEWER_MSG = 'Dữ liệu trên máy do phiên bản mới hơn của app lưu. Hãy đóng hẳn app rồi mở lại để cập nhật. Tạm thời app không lưu gì để khỏi ghi đè.';
+
+/* blocked: dữ liệu đã lưu do bản app mới hơn ghi. Khi đó không chấm, không lưu, không khôi phục;
+   chỉ cho tải bản sao lưu nguyên văn (storedRaw). */
+let blocked = false;
+let storedRaw = null;
 
 function loadData() {
   let raw = null;
   try {
     raw = localStorage.getItem(STORE_KEY);
   } catch (_) {
-    setStatus('Trình duyệt đang chặn bộ nhớ (ví dụ chế độ ẩn danh). Dữ liệu sẽ mất khi đóng trang.');
+    notify('Trình duyệt đang chặn bộ nhớ (ví dụ chế độ ẩn danh). Dữ liệu sẽ mất khi đóng trang.', { ms: 10000 });
     return freshData();
   }
   if (raw === null) return freshData();
-  try {
-    const d = JSON.parse(raw);
-    if (isValidData(d)) return { version: 1, days: d.days };
-  } catch (_) { /* xử lý bên dưới */ }
+  let parsed = { status: 'invalid' };
+  try { parsed = parseData(JSON.parse(raw)); } catch (_) { /* xử lý bên dưới */ }
+  if (parsed.status === 'ok') return parsed.data;
+  if (parsed.status === 'newer') {
+    blocked = true;
+    storedRaw = raw;
+    notify(NEWER_MSG, { ms: 15000 });
+    return freshData();
+  }
   // Dữ liệu bị hỏng: cất riêng một bản thay vì ghi đè mất.
   try { localStorage.setItem(`${STORE_KEY}:hong-${Date.now()}`, raw); } catch (_) { /* hết chỗ thì thôi */ }
-  setStatus('Dữ liệu cũ bị lỗi nên đã bắt đầu lại. Bản lỗi vẫn được cất riêng trong trình duyệt.');
+  notify('Dữ liệu cũ bị lỗi nên đã bắt đầu lại. Bản lỗi vẫn được cất riêng trong trình duyệt.', { ms: 10000 });
   return freshData();
 }
 
+/* Trả về true nếu đã lưu. */
 function save() {
+  if (blocked) { notify(NEWER_MSG, { ms: 8000 }); return false; }
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    return true;
   } catch (_) {
-    setStatus('Không lưu được. Trình duyệt đang chặn bộ nhớ (ví dụ chế độ ẩn danh), dữ liệu sẽ mất khi đóng trang.');
+    notify('Không lưu được. Trình duyệt đang chặn bộ nhớ (ví dụ chế độ ẩn danh), dữ liệu sẽ mất khi đóng trang.', { ms: 10000 });
+    return false;
   }
 }
 
@@ -159,8 +203,12 @@ let drag = null;
 
 tracksEl.addEventListener('pointerdown', e => {
   const track = e.target.closest('.track[role="slider"]');
-  if (!track || drag) return;
+  // Chỉ nhận chuột trái, ngón tay, bút. Chuột phải (kể cả Ctrl+bấm trên Mac) không chấm.
+  if (!track || drag || e.button !== 0 || e.ctrlKey) return;
   e.preventDefault();
+  // Ô (i) đang mở thì cú chạm này chỉ để đóng nó, không chấm điểm.
+  if (!info.hidden) { setInfo(false); return; }
+  if (blocked) { notify(NEWER_MSG, { ms: 8000 }); return; }
   track.setPointerCapture(e.pointerId);
   const key = track.dataset.key;
   drag = { track, key, id: e.pointerId, start: data.days[key] || 0 };
@@ -186,7 +234,8 @@ function endDrag(e, cancelled) {
   drag = null;
   track.classList.remove('is-dragging');
   if (cancelled) setRating(key, start);
-  save();
+  const end = data.days[key] || 0;
+  if (end !== start && save()) offerUndo(key, start, end);
   paintDay(key);
   renderSummary();
 }
@@ -195,6 +244,7 @@ tracksEl.addEventListener('pointerup', e => endDrag(e, false));
 tracksEl.addEventListener('pointercancel', e => endDrag(e, true));
 
 tracksEl.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return; // để yên phím tắt của trình duyệt, ví dụ Alt+← là Quay lại
   const track = e.target.closest('.track[role="slider"]');
   if (!track) return;
   const key = track.dataset.key;
@@ -207,11 +257,35 @@ tracksEl.addEventListener('keydown', e => {
   else if (/^[0-5]$/.test(e.key)) n = Number(e.key);
   if (n === null) return;
   e.preventDefault();
+  if (blocked) { notify(NEWER_MSG, { ms: 8000 }); return; }
+  if (n === cur) return;
   setRating(key, n);
   save();
+  // Sửa bằng phím thì đã thấy rõ và sửa lại được ngay, không cần Hoàn tác. Bỏ nút Hoàn tác cũ
+  // của ngày này để nó không đưa về một điểm đã lỗi thời.
+  if (undoable && undoable.key === key) hideToast();
   paintDay(key);
   renderSummary();
 });
+
+/* ===== Hoàn tác lần chạm/kéo gần nhất (trên điện thoại rất dễ chạm nhầm) =====
+   Chỉ lùi đúng một lần chạm/kéo: chấm 4 rồi lỡ chạm thành 1 thì Hoàn tác về 4, không về chưa chấm. */
+function offerUndo(key, from, to) {
+  const name = dayName(key);
+  const msg = !from ? `Đã chấm ${name}: ${to} điểm.`
+    : !to ? `Đã xóa điểm ${name}.`
+    : `${name}: ${from} → ${to} điểm.`;
+  notify(msg, { ms: 8000, undo: { key, from, to } });
+}
+
+function undoChange({ key, from }) {
+  if (blocked) return;
+  setRating(key, from);
+  const saved = save();
+  paintDay(key);
+  renderSummary();
+  if (saved) notify(`Đã hoàn tác: ${dayName(key)} ${from ? `về ${from} điểm` : 'về chưa chấm'}.`);
+}
 
 /* ===== Đổi tuần ===== */
 $('#week-prev').addEventListener('click', () => { ui.week = addDays(ui.week, -7); renderWeek(); });
@@ -307,18 +381,39 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===== Sao lưu / khôi phục ===== */
-$('#export-btn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+function downloadFile(file) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `giam-mo-bung-${keyOf(today())}.json`;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Safari có thể hỏi trước khi tải; thu hồi URL sớm quá thì tệp hỏng.
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* Trên điện thoại: mở bảng Chia sẻ để chọn "Lưu vào Tệp" (app ở màn hình chính của iPhone
+   tải tệp không ổn định). Trên máy tính, hoặc khi máy không chia sẻ được tệp: tải xuống như thường. */
+$('#export-btn').addEventListener('click', async () => {
   setInfo(false);
-  setStatus(`Đã tải bản sao lưu (${Object.keys(data.days).length} ngày đã chấm).`);
+  const text = blocked ? storedRaw : JSON.stringify(data, null, 1);
+  const file = new File([text], `giam-mo-bung-${keyOf(today())}.json`, { type: 'application/json' });
+  const what = blocked ? 'bản sao lưu' : `bản sao lưu (${Object.keys(data.days).length} ngày đã chấm)`;
+
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      notify(`Đã xuất ${what}.`);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') { notify('Đã hủy, chưa sao lưu.'); return; }
+      // Lỗi khác: thử tải xuống bên dưới.
+    }
+  }
+  downloadFile(file);
+  notify(`Đã tạo ${what}. Hãy kiểm tra trong mục Tải về.`, { ms: 8000 });
 });
 
 $('#import-btn').addEventListener('click', () => $('#import-file').click());
@@ -328,18 +423,23 @@ $('#import-file').addEventListener('change', async e => {
   e.target.value = '';
   if (!file) return;
   setInfo(false);
-  let parsed = null;
-  try { parsed = JSON.parse(await file.text()); } catch (_) { /* báo lỗi bên dưới */ }
-  if (!isValidData(parsed)) {
-    setStatus('Không đọc được tệp này. Hãy chọn tệp .json đã tải bằng nút “Tải bản sao lưu”.');
+  if (blocked) { notify(NEWER_MSG, { ms: 8000 }); return; }
+  let parsed = { status: 'invalid' };
+  try { parsed = parseData(JSON.parse(await file.text())); } catch (_) { /* báo lỗi bên dưới */ }
+  if (parsed.status === 'newer') {
+    notify('Tệp này do phiên bản mới hơn của app tạo. Hãy đóng hẳn app rồi mở lại để cập nhật, sau đó khôi phục lại.', { ms: 10000 });
     return;
   }
-  const n = Object.keys(parsed.days).length;
+  if (parsed.status !== 'ok') {
+    notify('Không đọc được tệp này. Hãy chọn tệp .json đã tạo bằng nút “Tải bản sao lưu”.', { ms: 8000 });
+    return;
+  }
+  const n = Object.keys(parsed.data.days).length;
   if (!window.confirm(`Thay toàn bộ dữ liệu hiện tại bằng bản sao lưu này (${n} ngày đã chấm)?`)) return;
-  data = { version: 1, days: parsed.days };
-  save();
+  data = parsed.data;
+  const saved = save();
   show(ui.view);
-  setStatus(`Đã khôi phục ${n} ngày từ bản sao lưu.`);
+  if (saved) notify(`Đã khôi phục ${n} ngày từ bản sao lưu.`);
 });
 
 /* ===== Khởi động ===== */
