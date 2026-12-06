@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giảm mỡ bụng">
+<title>Giảm mỡ bụng</title>
+<meta name="description" content="Checklist hằng ngày và cẩm nang giảm mỡ bụng cá nhân">
+<meta name="theme-color" content="#F4F7F6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F2C53D'/%3E%3Cpath d='M6 6v12M11 6v7M16 6v12M21 6v7M26 6v12' stroke='%2310343A' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <h1 class="brand">Giảm mỡ bụng</h1>
+    <nav class="tabs" role="tablist" aria-label="Chọn trang">
+      <button class="tab" role="tab" id="tab-ngay" aria-controls="view-ngay" data-view="ngay">Ngày</button>
+      <button class="tab" role="tab" id="tab-tuan" aria-controls="view-tuan" data-view="tuan">Tuần</button>
+      <button class="tab" role="tab" id="tab-cam-nang" aria-controls="view-cam-nang" data-view="cam-nang">Cẩm nang</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Ngày ===== -->
+  <section class="view" id="view-ngay" role="tabpanel" aria-labelledby="tab-ngay">
+    <div class="head">
+      <h2>
+        <button class="title-btn" id="day-title-btn" type="button" title="Chọn ngày trên lịch">
+          <span id="day-title"></span>
+          <svg class="cal-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        </button>
+      </h2>
+      <input class="picker" id="day-picker" type="date" tabindex="-1" aria-hidden="true">
+      <p class="sub" id="day-sub"></p>
+    </div>
+
+    <div class="strip">
+      <button class="nav-btn" id="strip-prev" type="button" aria-label="Tuần trước">‹</button>
+      <div class="chips" id="chips"></div>
+      <button class="nav-btn" id="strip-next" type="button" aria-label="Tuần sau">›</button>
+    </div>
+
+    <div class="band">
+      <div class="stars" id="rate" role="group" aria-label="Chấm sao cho ngày này"></div>
+    </div>
+    <p class="verdict" id="day-verdict"></p>
+    <p class="hint">Bấm vào sao để chấm, bấm lại sao đang chọn để xóa. Gợi ý: 5 sao là làm đủ các chỉ tiêu trong Cẩm nang, 3 sao là làm được khoảng một nửa.</p>
+  </section>
+
+  <!-- ===== Tuần ===== -->
+  <section class="view" id="view-tuan" role="tabpanel" aria-labelledby="tab-tuan" hidden>
+    <div class="pager">
+      <button class="nav-btn" id="week-prev" type="button" aria-label="Tuần trước">‹</button>
+      <div class="head">
+        <h2>
+          <button class="title-btn" id="week-title-btn" type="button" title="Chọn tuần trên lịch">
+            <span id="week-title"></span>
+            <svg class="cal-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          </button>
+        </h2>
+        <input class="picker" id="week-picker" type="date" tabindex="-1" aria-hidden="true">
+        <p class="sub" id="week-sub"></p>
+      </div>
+      <button class="nav-btn" id="week-next" type="button" aria-label="Tuần sau">›</button>
+    </div>
+
+    <div class="band" id="week-band">
+      <div class="stars" role="img"></div>
+    </div>
+    <div class="score-foot">
+      <p class="verdict" id="week-verdict"></p>
+      <p class="count" id="week-count"></p>
+    </div>
+    <div class="week-bars" id="week-bars"></div>
+  </section>
+
+  <!-- ===== Cẩm nang ===== -->
+  <section class="view tips" id="view-cam-nang" role="tabpanel" aria-labelledby="tab-cam-nang" hidden>
+
+    <details open>
+      <summary>Hiểu đúng vấn đề</summary>
+      <ul>
+        <li><strong>Mục tiêu là giảm mỡ và giữ cơ</strong>, không chỉ giảm cân. Người skinny fat mà chỉ ăn ít sẽ mất cả cơ: người nhỏ đi nhưng vẫn mềm, và dễ lên cân lại.</li>
+        <li><strong>Không giảm mỡ tại chỗ được.</strong> Gập bụng làm cơ bụng khỏe hơn chứ không đốt lớp mỡ bên trên. Cơ thể giảm mỡ toàn thân, bụng nhỏ đi theo.</li>
+        <li><strong>Mỡ nội tạng</strong> nằm sâu trong ổ bụng, quanh gan và ruột. Loại này giảm trước và nhanh vì nhạy với adrenaline (tiết ra khi vận động hoặc khi đói), có nhiều mạch máu, và là kho dự trữ ngắn hạn. Cardio làm giảm nó ngay cả khi cân chưa giảm.</li>
+        <li>Mỡ nội tạng cũng nguy hiểm hơn, vì nó xả mỡ thẳng vào gan: gan nhiễm mỡ, mỡ máu cao, tiểu đường type 2.</li>
+        <li><strong>Mỡ dưới da</strong> là lớp véo được. Bụng dưới và hai bên eo là chỗ giảm sau cùng. Bụng tương đối phẳng khi mỡ toàn thân xuống khoảng 15%.</li>
+        <li><strong>Tự kiểm tra:</strong> bụng căng, cứng, nhô ra cả phía trên rốn nhưng véo chỉ được lớp mỏng là nhiều mỡ nội tạng. Véo được lớp dày, mềm là mỡ dưới da. Đa số người có cả hai.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Ăn uống khi ăn ngoài</summary>
+      <ul>
+        <li><strong>Ăn bớt nhẹ</strong>, khoảng 300–500 kcal mỗi ngày. Không nhịn ăn.</li>
+        <li><strong>Bỏ đồ uống có đường trước tiên.</strong> Đường mía có một nửa là fructose, gan chuyển nó thành mỡ gan. Trà sữa 300–500 kcal, cà phê sữa đá 100–200 kcal, một lon bia khoảng 150 kcal.</li>
+        <li><strong>Đạm 1,6–2 g cho mỗi kg cân nặng mỗi ngày.</strong> Nặng 70 kg cần khoảng 110–140 g. Đạm giúp giữ cơ và no lâu.</li>
+        <li><strong>Khi gọi món:</strong> “ít cơm, thêm thịt hoặc trứng”. Dễ chọn: cơm gà, phở thêm thịt, bún chả, cơm văn phòng lấy 2 món mặn.</li>
+        <li>Hạn chế đồ chiên.</li>
+        <li>Đói buổi tối thì ăn sữa chua không đường hoặc trứng luộc.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Bữa sáng</summary>
+      <ul>
+        <li>Bỏ bữa sáng không sao với người khỏe mạnh. Ăn sáng không giúp giảm cân, còn ăn từ trưa đến tối giúp ăn bớt dễ hơn.</li>
+        <li><strong>Điều kiện:</strong> không bù bằng bánh ngọt hay cà phê sữa giữa buổi, bữa trưa không ăn gấp đôi, hai bữa còn lại đủ đạm, và không bị chóng mặt, run tay hay cồn cào dạ dày.</li>
+        <li>Có tiền sử đau dạ dày hoặc trào ngược thì nên ăn nhẹ, và đừng uống cà phê lúc bụng đói.</li>
+        <li><strong>Ăn nhanh trên đường:</strong> 2 trứng luộc và một hộp sữa tươi hoặc sữa chua không đường ở cửa hàng tiện lợi. Mất 2 phút, khoảng 20 g đạm.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Vận động khi trời nóng</summary>
+      <ul>
+        <li><strong>Cần đủ tổng thời gian:</strong> ít nhất 150 phút mỗi tuần, tốt hơn 200–300 phút. Không bắt buộc phải đi bộ ngoài đường.</li>
+        <li><strong>Trong giờ làm:</strong> đi thang bộ, đi bộ quanh tòa nhà 10 phút sau bữa trưa, cứ 45–60 phút đứng dậy đi lại 2–3 phút.</li>
+        <li><strong>Buổi tối nếu được:</strong> đi bộ trong trung tâm thương mại, máy đi bộ mini trong phòng máy lạnh, hoặc bơi.</li>
+        <li><strong>Bơi và cầu lông cuối tuần</strong> được khoảng 120 phút, gần đủ mức 150 phút. Cầu lông có các pha bùng nổ xen kẽ nghỉ, rất tốt cho mỡ nội tạng. Bơi vòng liên tục, cầu lông ưu tiên đánh đơn.</li>
+        <li>Mỗi buổi chỉ đốt khoảng 300–500 kcal, cả hai buổi khoảng 0,1 kg mỡ. Một ly trà sữa sau buổi tập là xóa sạch. Bơi xong thường rất đói, nên chuẩn bị sẵn bữa nhiều đạm.</li>
+        <li><strong>Tư thế:</strong> ngồi nhiều làm hông nghiêng ra trước và đẩy bụng ra. Plank, dead bug, giãn cơ gập hông 10 phút, 3 lần mỗi tuần.</li>
+        <li><strong>Muốn giữ cơ chắc hơn:</strong> thêm squat và hít đất, 2 buổi mỗi tuần, mỗi buổi 20 phút. Đang ăn bớt thì không thể “to con” được.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Ngủ và stress</summary>
+      <ul>
+        <li>Dậy lúc 7:15 thì ngủ trước 23:30. Thiếu ngủ làm thèm ăn và tăng mỡ nội tạng.</li>
+        <li>Nếu hay đi làm muộn vì ngủ muộn, hãy sửa giấc ngủ trước. Việc này quan trọng hơn bữa sáng.</li>
+        <li>Stress kéo dài làm cortisol cao, thúc cơ thể tích mỡ vào bụng. Vận động giúp giải tỏa.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Theo dõi và kỳ vọng</summary>
+      <ul>
+        <li><strong>Vòng bụng ngang rốn là chỉ số chính.</strong> Đo sáng Chủ nhật, trước khi ăn. Mốc: dưới 90 cm và nhỏ hơn ½ chiều cao.</li>
+        <li>Cân nặng lấy trung bình tuần, không nhìn từng ngày.</li>
+        <li><strong>InBody:</strong> chỉ số Visceral Fat Level từ 10 trở lên là cao. Dùng để so sánh qua các lần đo: cùng máy, cùng giờ.</li>
+        <li><strong>Khám sức khỏe để có số liệu ban đầu:</strong> siêu âm bụng (gan nhiễm mỡ), mỡ máu (triglyceride, HDL), đường huyết lúc đói hoặc HbA1c, men gan ALT. Làm lại sau 3 tháng.</li>
+        <li>Kỳ vọng khoảng 0,5 kg mỗi tuần. Tuần đầu cân tụt nhanh chủ yếu là mất nước.</li>
+        <li><strong>Tháng 1–2:</strong> mỡ nội tạng giảm nhiều, bụng bớt căng, vòng bụng giảm. <strong>Từ tháng 3:</strong> lớp mỡ véo được ở bụng dưới mới mỏng đi rõ.</li>
+        <li><strong>Bị chững</strong> (cân và vòng bụng đứng yên 2–3 tuần): bớt thêm chút cơm, hoặc đi thêm khoảng 2.000 bước mỗi ngày.</li>
+        <li><strong>Bụng trông gọn hơn ngay:</strong> sửa tư thế và giảm đầy hơi (nước có ga, ăn quá nhanh, ăn khuya, đồ quá mặn).</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Những thứ không có tác dụng</summary>
+      <ul>
+        <li>Giấm táo, trà xanh giảm mỡ, viên đốt mỡ, nhịn ăn kiểu detox. Ngoài việc làm bạn ăn ít đi, chúng gần như không có tác dụng.</li>
+        <li>Đai nịt bụng, quấn nóng, máy rung. Chỉ làm mất nước tạm thời.</li>
+        <li>Gập bụng thật nhiều để đốt mỡ bụng.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Lịch một tuần</summary>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Vận động</th><th scope="col">Ăn uống</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Thứ 2 – Thứ 6</th><td>Thang bộ, đi bộ sau bữa trưa, đứng dậy mỗi giờ. Thứ 2, 4, 6 thêm 10 phút tư thế. Tối nếu được: đi bộ trong trung tâm thương mại, máy đi bộ hoặc bơi 30 phút</td><td>Sáng: cà phê đen, hoặc trứng và sữa không đường. Trưa, tối: bớt ⅓ cơm, thêm đạm</td></tr>
+            <tr><th scope="row">Thứ 7</th><td>Bơi 45–60 phút, bơi vòng liên tục</td><td>Bữa sau khi bơi nhiều đạm, không nước ngọt</td></tr>
+            <tr><th scope="row">Chủ nhật</th><td>Cầu lông khoảng 1 tiếng, ưu tiên đánh đơn. Đo vòng bụng buổi sáng</td><td>Nước lọc hoặc trà đá, không bia, không trà sữa</td></tr>
+            <tr><th scope="row">Mỗi ngày</th><td>Ngủ trước 23:30</td><td>Không ăn thêm sau 19:30</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <h2 class="foot-h">Dữ liệu</h2>
+  <p>Số sao chỉ lưu trên trình duyệt này, không gửi đi đâu. Xóa dữ liệu trình duyệt hoặc đổi máy thì sẽ mất. Trên iPhone, hãy thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở.</p>
+  <div class="foot-actions">
+    <button class="btn" id="export-btn" type="button">Tải bản sao lưu</button>
+    <button class="btn" id="import-btn" type="button">Khôi phục từ bản sao lưu</button>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+  </div>
+  <p class="foot-status" id="status" role="status" aria-live="polite"></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
