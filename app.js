@@ -24,7 +24,7 @@ function shortDate(d) {
 }
 
 /* ===== Dữ liệu =====
-   { version: 1, days: { "2026-12-06": 4 } }: số sao bạn tự chấm cho từng ngày (1–5).
+   { version: 1, days: { "2026-12-06": 4 } }: điểm bạn tự chấm cho từng ngày (1–5).
    Lưu trong localStorage của trình duyệt. */
 const STORE_KEY = 'giam-mo-bung:v2';
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -81,11 +81,11 @@ function weekStats(monday) {
   for (let i = 0; i < 7; i++) {
     const date = addDays(monday, i);
     const key = keyOf(date);
-    days.push({ date, key, future: key > tKey, stars: data.days[key] || 0 });
+    days.push({ date, key, future: key > tKey, score: data.days[key] || 0 });
   }
   // Chỉ tính ngày đã qua (phòng khi đồng hồ máy bị chỉnh lùi hoặc khôi phục bản sao lưu).
-  const rated = days.filter(d => d.stars && !d.future);
-  const avg = rated.length ? rated.reduce((s, d) => s + d.stars, 0) / rated.length : 0;
+  const rated = days.filter(d => d.score && !d.future);
+  const avg = rated.length ? rated.reduce((s, d) => s + d.score, 0) / rated.length : 0;
   return { days, rated: rated.length, elapsed: days.filter(d => !d.future).length, avg };
 }
 
@@ -96,42 +96,26 @@ const ui = {
   todayKey: keyOf(today()),
 };
 
-/* ===== Sao ===== */
-const STAR_PATH = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
-const starSVG = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`;
-
-/* Sao trung bình của tuần: có thể lẻ nửa sao. */
-const weekStarsEl = $('#week-stars');
-weekStarsEl.innerHTML = [0, 1, 2, 3, 4]
-  .map(() => `<span class="ws">${starSVG()}<span class="ws-fill">${starSVG()}</span></span>`).join('');
-
 /* ===== Bảng tuần: mỗi ngày là một thanh, chạm hoặc kéo để chấm ===== */
 const tracksEl = $('#tracks');
 
-/* Vẽ lại một ngày sau khi đổi số sao (không dựng lại cả bảng, để giữ focus khi dùng bàn phím). */
+/* Vẽ lại một ngày sau khi đổi điểm (không dựng lại cả bảng, để giữ focus khi dùng bàn phím). */
 function paintDay(key) {
   const n = data.days[key] || 0;
   const track = tracksEl.querySelector(`.track[data-key="${key}"]`);
   if (!track) return;
   track.querySelector('.fill').style.height = `${n * 20}%`;
   track.classList.toggle('is-empty', !n);
-  track.dataset.level = String(n);
   track.setAttribute('aria-valuenow', String(n));
-  track.setAttribute('aria-valuetext', n ? `${n} sao, ${LABELS[n]}` : 'chưa chấm');
-  $(`#labels .lab[data-key="${key}"] .lab-val`).innerHTML = n ? `${n}${starSVG()}` : '–';
+  track.setAttribute('aria-valuetext', n ? `${n} điểm, ${LABELS[n]}` : 'chưa chấm');
+  $(`#labels .lab[data-key="${key}"] .lab-val`).textContent = n || '–';
 }
 
 function renderSummary() {
   const ws = weekStats(ui.week);
-  const shown = Math.round(ws.avg * 2) / 2;
-  weekStarsEl.querySelectorAll('.ws-fill').forEach((f, i) => {
-    f.style.width = `${Math.max(0, Math.min(1, shown - i)) * 100}%`;
-  });
-  weekStarsEl.hidden = !ws.rated;
-  weekStarsEl.setAttribute('aria-label', `Trung bình ${fmt1(ws.avg)} trên 5 sao`);
   $('#week-verdict').textContent = ws.rated ? LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
   $('#week-count').textContent = ws.rated
-    ? `Trung bình ${fmt1(ws.avg)} sao, đã chấm ${ws.rated}/${ws.elapsed} ngày`
+    ? `Trung bình ${fmt1(ws.avg)}/5 điểm, đã chấm ${ws.rated}/${ws.elapsed} ngày`
     : 'Chạm hoặc kéo thanh của từng ngày để chấm';
 }
 
