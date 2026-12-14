@@ -33,3 +33,23 @@ export function parseData(d) {
     && Object.entries(out.days).every(([k, v]) => KEY_RE.test(k) && isRating(v));
   return daysOk ? { status: 'ok', data: out } : { status: 'invalid' };
 }
+
+/* ===== Nhắc sao lưu =====
+   localStorage[BACKUP_KEY] = { luc, soNgay, nhac }: lúc sao lưu gần nhất, số ngày đã chấm lúc đó,
+   lúc nhắc gần nhất (mốc thời gian tính bằng ms). Để riêng khỏi dữ liệu điểm nên không theo vào tệp sao lưu. */
+export const BACKUP_KEY = 'giam-mo-bung:sao-luu';
+const DAY_MS = 86400000;
+
+/* Có nên nhắc sao lưu không, với rated là số ngày đã chấm hiện tại:
+   - 'never': chưa sao lưu lần nào mà đã chấm từ 7 ngày trở lên;
+   - 'stale': lần sao lưu trước đã hơn 30 ngày và số ngày đã chấm đã khác từ đó;
+   - null: không cần. Vừa nhắc trong 7 ngày qua thì cũng không nhắc lại. */
+export function backupReminder(rec, rated, now) {
+  const r = isPlainObject(rec) ? rec : {};
+  const time = v => (Number.isFinite(v) && v > 0 ? v : 0);
+  const luc = time(r.luc);
+  const nhac = time(r.nhac);
+  if (nhac && now >= nhac && now - nhac < 7 * DAY_MS) return null;
+  if (!luc) return rated >= 7 ? 'never' : null;
+  return now - luc >= 30 * DAY_MS && rated !== r.soNgay ? 'stale' : null;
+}

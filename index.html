@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Giảm mỡ bụng">
 <title>Giảm mỡ bụng</title>
 <meta name="description" content="Tự chấm điểm mỗi ngày trong tuần và cẩm nang giảm mỡ bụng">
-<meta name="theme-color" content="#F4F7F6">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F7F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1D20" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310343A'/%3E%3Crect x='6' y='14' width='5' height='12' rx='1' fill='%23F2C53D'/%3E%3Crect x='13.5' y='8' width='5' height='18' rx='1' fill='%23F2C53D'/%3E%3Crect x='21' y='17' width='5' height='9' rx='1' fill='%23F2C53D'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,12 +46,13 @@
     <p>Gợi ý: 5 điểm là làm đủ các chỉ tiêu trong Cẩm nang, 3 điểm là làm được khoảng một nửa.</p>
     <h2>Dữ liệu</h2>
     <p>Điểm chỉ lưu trên máy này, không gửi đi đâu. Xóa app hoặc đổi máy là mất, nên thỉnh thoảng sao lưu.</p>
-    <p id="home-hint">Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở.</p>
+    <p id="home-hint">Trên iPhone, thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) để Safari không tự xóa dữ liệu khi lâu không mở, và để mở được khi không có mạng. App ở màn hình chính có dữ liệu riêng: sao lưu ở đây rồi khôi phục trong app.</p>
     <div class="info-actions">
       <button class="btn" id="export-btn" type="button">Tải bản sao lưu</button>
       <button class="btn" id="import-btn" type="button">Khôi phục từ bản sao lưu</button>
       <input type="file" id="import-file" accept="application/json,.json" hidden>
     </div>
+    <p class="sheet-note" id="backup-when"></p>
     <p class="sheet-note">Trên điện thoại, nút sao lưu mở bảng Chia sẻ: chọn “Lưu vào Tệp”.</p>
   </div>
 </dialog>
@@ -194,7 +197,7 @@
 <!-- Thông báo nổi ở cuối màn hình, dùng chung cho mọi tab. -->
 <div class="toast" id="toast">
   <p class="toast-msg" id="status" role="status" aria-live="polite"></p>
-  <button class="toast-btn" id="toast-undo" type="button" hidden>Hoàn tác</button>
+  <button class="toast-btn" id="toast-btn" type="button" hidden></button>
 </div>
 
 <script type="module" src="app.js"></script>
