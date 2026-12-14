@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light dark;
+
   --paper: #F4F7F6;      /* trắng gạch hồ bơi */
   --surface: #FFFFFF;
   --ink: #10343A;        /* mực xanh đậm */
@@ -6,12 +8,36 @@
   --line: #D3DFDC;
   --tape: #F2C53D;       /* vàng */
   --tape-deep: #D9A514;
+  --on-tape: #10343A;    /* chữ trên nền vàng: luôn tối, ở cả giao diện tối */
+  --cap: var(--ink);     /* vạch ở đỉnh cột vàng */
+  --toast-bg: var(--ink);
+  --toast-fg: var(--paper);
+  --shadow-rgb: 16, 52, 58;
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --col-h: clamp(14rem, 45vh, 22rem);
   --col-gap: .45rem;
+}
+
+/* Giao diện tối, theo cài đặt của máy. Chỉ đổi biến màu; tương phản chữ đều trên 6:1.
+   Mực (--ink) thành màu chữ sáng, nên chỗ nào "nền mực, chữ giấy" (nhãn hôm nay, nhãn điểm)
+   tự đảo thành nền sáng chữ tối. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0E1D20;
+    --surface: #16292C;
+    --ink: #E3ECEA;
+    --muted: #97ABA9;
+    --line: #2B4145;
+    --cap: var(--tape);  /* cột vàng trên nền tối đã rõ (9:1), vạch sáng ở đỉnh chỉ làm rối */
+    --toast-bg: #24393D;
+    --toast-fg: var(--ink);
+    --shadow-rgb: 0, 0, 0;
+  }
+
+  .sheet::backdrop { background: rgba(0, 0, 0, .55); }
 }
 
 * { box-sizing: border-box; }
@@ -137,7 +163,7 @@ button { font: inherit; color: inherit; }
   border-radius: 16px 16px 0 0;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 -10px 40px rgba(16, 52, 58, .2);
+  box-shadow: 0 -10px 40px rgba(var(--shadow-rgb), .2);
   overflow: auto;
 }
 
@@ -190,6 +216,7 @@ button { font: inherit; color: inherit; }
 .info-actions { display: grid; gap: .5rem; margin: 1rem 0 .6rem; }
 
 .sheet .sheet-note { margin: 0; font-size: .8rem; }
+.sheet .sheet-note + .sheet-note { margin-top: .35rem; }
 
 .btn {
   min-height: 2.75rem;
@@ -345,7 +372,7 @@ button { font: inherit; color: inherit; }
   bottom: 0;
   height: 0;
   background: var(--tape);
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--cap);
   transition: height .3s cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -457,7 +484,7 @@ button { font: inherit; color: inherit; }
   height: calc((100% - 1.1rem) * var(--f, 0));
   transform: translateX(-50%);
   background: var(--tape);
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--cap);
   border-radius: 3px 3px 0 0;
 }
 
@@ -498,10 +525,10 @@ button { font: inherit; color: inherit; }
   width: max-content;
   max-width: min(32rem, calc(100vw - 2rem));
   padding: .6rem 1rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--toast-bg);
+  color: var(--toast-fg);
   border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(16, 52, 58, .25);
+  box-shadow: 0 10px 30px rgba(var(--shadow-rgb), .25);
   font-size: .875rem;
   line-height: 1.4;
   opacity: 0;
@@ -528,7 +555,7 @@ button { font: inherit; color: inherit; }
   background: var(--tape);
   border: 0;
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--on-tape);
   font-weight: 600;
   cursor: pointer;
 }
@@ -569,7 +596,7 @@ button { font: inherit; color: inherit; }
   background: var(--surface);
 }
 
-.tips details[open] summary::after { content: "–"; background: var(--tape); border-color: var(--tape); }
+.tips details[open] summary::after { content: "–"; background: var(--tape); border-color: var(--tape); color: var(--on-tape); }
 
 .tips ul { margin: 0 0 1.25rem; padding-left: 1.15rem; max-width: 65ch; }
 .tips li { margin-bottom: .65rem; }

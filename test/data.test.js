@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseData, freshData, DATA_VERSION, MIGRATIONS } from '../data.js';
+import { parseData, freshData, DATA_VERSION, MIGRATIONS, backupReminder } from '../data.js';
 
 test('dữ liệu hợp lệ của bản hiện tại', () => {
   const r = parseData({ version: 1, days: { '2026-12-06': 4, '2026-12-05': 1 } });
@@ -70,4 +70,27 @@ test('mỗi bản cũ hơn bản hiện tại đều có bước chuyển đổi
   for (let v = 1; v < DATA_VERSION; v++) {
     assert.equal(typeof MIGRATIONS[v], 'function', `thiếu MIGRATIONS[${v}]`);
   }
+});
+
+const DAY = 86400000;
+const NOW = Date.UTC(2026, 11, 15);
+
+test('nhắc sao lưu: chưa sao lưu lần nào thì nhắc khi đã chấm từ 7 ngày', () => {
+  assert.equal(backupReminder({}, 6, NOW), null);
+  assert.equal(backupReminder({}, 7, NOW), 'never');
+  assert.equal(backupReminder(null, 40, NOW), 'never');
+  assert.equal(backupReminder({ luc: 'hỏng', nhac: -5 }, 7, NOW), 'never');
+});
+
+test('nhắc sao lưu: đã hơn 30 ngày và có thay đổi thì nhắc', () => {
+  assert.equal(backupReminder({ luc: NOW - 29 * DAY, soNgay: 10 }, 20, NOW), null);
+  assert.equal(backupReminder({ luc: NOW - 31 * DAY, soNgay: 10 }, 10, NOW), null);
+  assert.equal(backupReminder({ luc: NOW - 31 * DAY, soNgay: 10 }, 25, NOW), 'stale');
+});
+
+test('nhắc sao lưu: vừa nhắc trong 7 ngày thì không nhắc lại', () => {
+  assert.equal(backupReminder({ nhac: NOW - 2 * DAY }, 40, NOW), null);
+  assert.equal(backupReminder({ nhac: NOW - 8 * DAY }, 40, NOW), 'never');
+  // Đồng hồ máy bị chỉnh lùi: mốc nhắc nằm ở tương lai thì bỏ qua, không chặn nhắc mãi.
+  assert.equal(backupReminder({ nhac: NOW + 100 * DAY }, 40, NOW), 'never');
 });

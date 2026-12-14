@@ -1,4 +1,4 @@
-import { STORE_KEY, KEY_RE, freshData, parseData } from './data.js';
+import { STORE_KEY, BACKUP_KEY, KEY_RE, freshData, parseData, backupReminder } from './data.js';
 
 /* ===== Tiện ích ===== */
 const $ = sel => document.querySelector(sel);
@@ -26,15 +26,18 @@ const dayName = key => { const d = fromKey(key); return `${DAY_NAMES[d.getDay()]
 /* ===== Thông báo: nổi ở cuối màn hình, thấy được ở mọi tab ===== */
 const toastEl = $('#toast');
 const toastMsg = $('#status');
-const toastUndo = $('#toast-undo');
+const toastBtn = $('#toast-btn');
 let toastTimer = 0;
 let toastMs = 0;
-let undoable = null; // lần chạm/kéo gần nhất { key, from, to }, chỉ có khi nút Hoàn tác đang hiện
+// Nút trên thông báo { label, run, key? } (Hoàn tác, Sao lưu, Tải lại), chỉ có khi nút đang hiện.
+// key: ngày mà nút Hoàn tác sẽ sửa.
+let toastAction = null;
 
-function notify(msg, { ms = 5000, undo = null } = {}) {
+function notify(msg, { ms = 5000, action = null } = {}) {
   clearTimeout(toastTimer);
-  undoable = undo;
-  toastUndo.hidden = !undo;
+  toastAction = action;
+  toastBtn.hidden = !action;
+  if (action) toastBtn.textContent = action.label;
   toastMsg.textContent = msg;
   toastEl.classList.add('is-shown');
   toastMs = ms;
@@ -43,13 +46,13 @@ function notify(msg, { ms = 5000, undo = null } = {}) {
 
 function hideToast() {
   clearTimeout(toastTimer);
-  undoable = null;
-  toastUndo.hidden = true;
+  toastAction = null;
+  toastBtn.hidden = true;
   toastMsg.textContent = '';
   toastEl.classList.remove('is-shown');
 }
 
-/* Không tự ẩn khi đang trỏ hoặc focus vào thông báo, để kịp bấm Hoàn tác. */
+/* Không tự ẩn khi đang trỏ hoặc focus vào thông báo, để kịp bấm nút. */
 const holdToast = () => clearTimeout(toastTimer);
 const releaseToast = () => {
   clearTimeout(toastTimer);
@@ -60,14 +63,14 @@ toastEl.addEventListener('pointerleave', releaseToast);
 toastEl.addEventListener('focusin', holdToast);
 toastEl.addEventListener('focusout', releaseToast);
 
-toastUndo.addEventListener('click', () => {
-  const change = undoable;
+toastBtn.addEventListener('click', () => {
+  const action = toastAction;
   hideToast();
-  if (change) undoChange(change);
+  if (action) action.run();
 });
 
 /* ===== Dữ liệu (cấu trúc và cách kiểm tra: xem data.js) ===== */
-const NEWER_MSG = 'Dữ liệu trên máy do phiên bản mới hơn của app lưu. Hãy đóng hẳn app rồi mở lại để cập nhật. Tạm thời app không lưu gì để khỏi ghi đè.';
+const NEWER_MSG = 'Dữ liệu trên máy do phiên bản mới hơn của app lưu. Hãy mở app khi có mạng để cập nhật. Tạm thời app không lưu gì để khỏi ghi đè.';
 
 /* blocked: dữ liệu đã lưu do bản app mới hơn ghi. Khi đó không chấm, không lưu, không khôi phục;
    chỉ cho tải bản sao lưu nguyên văn (storedRaw). */
@@ -327,7 +330,7 @@ tracksEl.addEventListener('keydown', e => {
   save();
   // Sửa bằng phím thì đã thấy rõ và sửa lại được ngay, không cần Hoàn tác. Bỏ nút Hoàn tác cũ
   // của ngày này để nó không đưa về một điểm đã lỗi thời.
-  if (undoable && undoable.key === key) hideToast();
+  if (toastAction && toastAction.key === key) hideToast();
   paintDay(key);
   renderSummary();
 });
@@ -339,10 +342,10 @@ function offerUndo(key, from, to) {
   const msg = !from ? `Đã chấm ${name}: ${to} điểm.`
     : !to ? `Đã xóa điểm ${name}.`
     : `${name}: ${from} → ${to} điểm.`;
-  notify(msg, { ms: 8000, undo: { key, from, to } });
+  notify(msg, { ms: 8000, action: { label: 'Hoàn tác', key, run: () => undoChange(key, from) } });
 }
 
-function undoChange({ key, from }) {
+function undoChange(key, from) {
   if (blocked) return;
   setRating(key, from);
   const saved = save();
@@ -385,7 +388,7 @@ const infoBtn = $('#info-btn');
 const info = $('#info');
 
 function setInfo(open) {
-  if (open && !info.open) info.showModal();
+  if (open && !info.open) { renderBackupWhen(); info.showModal(); }
   else if (!open && info.open) info.close();
 }
 
@@ -459,9 +462,31 @@ function downloadFile(file) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/* Lần sao lưu gần nhất trên máy này, để nhắc khi đã lâu (xem backupReminder trong data.js). */
+function readBackupRec() {
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY)) || {}; } catch (_) { return {}; }
+}
+
+function writeBackupRec(patch) {
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ...readBackupRec(), ...patch })); } catch (_) { /* bộ nhớ bị chặn thì thôi */ }
+}
+
+function markBackedUp() {
+  if (!blocked) writeBackupRec({ luc: Date.now(), soNgay: Object.keys(data.days).length });
+}
+
+function renderBackupWhen() {
+  const { luc } = readBackupRec();
+  $('#backup-when').textContent = Number.isFinite(luc) && luc > 0
+    ? `Sao lưu gần nhất trên máy này: ${shortDate(new Date(luc))}.`
+    : 'Chưa sao lưu lần nào trên máy này.';
+}
+
 /* Trên điện thoại: mở bảng Chia sẻ để chọn "Lưu vào Tệp" (app ở màn hình chính của iPhone
-   tải tệp không ổn định). Trên máy tính, hoặc khi máy không chia sẻ được tệp: tải xuống như thường. */
-$('#export-btn').addEventListener('click', async () => {
+   tải tệp không ổn định). Trên máy tính, hoặc khi máy không chia sẻ được tệp: tải xuống như thường.
+   Phải gọi trong lúc người dùng vừa bấm (nút trong ô (i) hoặc nút Sao lưu trên thông báo),
+   vì trình duyệt chỉ cho mở bảng Chia sẻ khi đó. */
+async function exportBackup() {
   setInfo(false);
   const text = blocked ? storedRaw : JSON.stringify(data, null, 1);
   const file = new File([text], `giam-mo-bung-${keyOf(today())}.json`, { type: 'application/json' });
@@ -471,6 +496,7 @@ $('#export-btn').addEventListener('click', async () => {
   if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
+      markBackedUp();
       notify(`Đã xuất ${what}.`);
       return;
     } catch (err) {
@@ -479,8 +505,21 @@ $('#export-btn').addEventListener('click', async () => {
     }
   }
   downloadFile(file);
+  markBackedUp();
   notify(`Đã tạo ${what}. Hãy kiểm tra trong mục Tải về.`, { ms: 8000 });
-});
+}
+
+$('#export-btn').addEventListener('click', exportBackup);
+
+/* Mở app mà đã lâu chưa sao lưu thì nhắc, kèm nút Sao lưu. Không nhắc đè lên thông báo lỗi lúc mở. */
+function remindBackup() {
+  if (blocked || toastEl.classList.contains('is-shown')) return;
+  const due = backupReminder(readBackupRec(), Object.keys(data.days).length, Date.now());
+  if (!due) return;
+  writeBackupRec({ nhac: Date.now() });
+  notify(due === 'never' ? 'Bạn chưa sao lưu dữ liệu lần nào.' : 'Đã hơn 30 ngày chưa sao lưu dữ liệu.',
+    { ms: 10000, action: { label: 'Sao lưu', run: exportBackup } });
+}
 
 $('#import-btn').addEventListener('click', () => $('#import-file').click());
 
@@ -493,7 +532,7 @@ $('#import-file').addEventListener('change', async e => {
   let parsed = { status: 'invalid' };
   try { parsed = parseData(JSON.parse(await file.text())); } catch (_) { /* báo lỗi bên dưới */ }
   if (parsed.status === 'newer') {
-    notify('Tệp này do phiên bản mới hơn của app tạo. Hãy đóng hẳn app rồi mở lại để cập nhật, sau đó khôi phục lại.', { ms: 10000 });
+    notify('Tệp này do phiên bản mới hơn của app tạo. Hãy mở lại app khi có mạng để cập nhật, sau đó khôi phục lại.', { ms: 10000 });
     return;
   }
   if (parsed.status !== 'ok') {
@@ -508,5 +547,34 @@ $('#import-file').addEventListener('change', async e => {
   if (saved) notify(`Đã khôi phục ${n} ngày từ bản sao lưu.`);
 });
 
+/* ===== Chạy không cần mạng (service worker, xem sw.js) =====
+   Mở app là thấy ngay bản đã lưu trên máy; bản mới (nếu có) được tải ở nền rồi báo để Tải lại. */
+function startOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data === 'updated') {
+      notify('Đã có bản mới của app.', { ms: 15000, action: { label: 'Tải lại', run: () => location.reload() } });
+    }
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => { /* không đăng ký được thì vẫn chạy như trang web thường */ });
+
+  // App trên iPhone thường được mở lại từ trạng thái treo chứ không tải lại trang,
+  // nên khi app hiện lên sau hơn một giờ thì nhờ service worker kiểm tra bản mới.
+  let lastCheck = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || Date.now() - lastCheck < 3600000) return;
+    lastCheck = Date.now();
+    navigator.serviceWorker.controller?.postMessage('check');
+  });
+}
+
+/* App ở màn hình chính: xin trình duyệt giữ dữ liệu lâu dài, không tự xóa khi máy thiếu chỗ.
+   Chỉ xin khi đã cài, vì trên máy tính một số trình duyệt (Firefox) sẽ hiện hộp thoại hỏi. */
+if (standalone && navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+}
+
 /* ===== Khởi động ===== */
 show(location.hash.slice(1));
+remindBackup();
+startOffline();
