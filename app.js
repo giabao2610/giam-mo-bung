@@ -162,8 +162,10 @@ function paintDay(key) {
 function renderSummary() {
   const ws = weekStats(ui.week);
   $('#week-verdict').textContent = ws.rated ? WEEK_LABELS[Math.round(ws.avg)] : 'Chưa chấm ngày nào';
+  $('#week-verdict').classList.toggle('is-none', !ws.rated);
+  $('#week-avg').textContent = ws.rated ? fmt1(ws.avg) : '';
   $('#week-count').textContent = ws.rated
-    ? `Trung bình ${fmt1(ws.avg)}/5 điểm, đã chấm ${ws.rated}/${ws.elapsed} ngày`
+    ? `Trung bình ${fmt1(ws.avg)} trên 5 điểm, đã chấm ${ws.rated}/${ws.elapsed} ngày`
     : 'Chạm hoặc kéo thanh của từng ngày để chấm';
   renderTrend();
 }

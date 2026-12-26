@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A personal, single-page web app (Vietnamese UI): rate each day 1–5 by tapping/dragging a vertical bar, see the weekly average, read a static fat-loss guide ("Cẩm nang"). Plain HTML/CSS/JS — no build step, no runtime dependencies, no backend, no linter. It is a PWA meant to be installed on the owner's iPhone home screen (a deliberate choice over a native app): manifest, icons, an offline service worker, self-hosted fonts, light/dark themes.
+Leanly (displayed name; the repo, URL, storage keys and cache prefix keep the old name `giam-mo-bung`, because changing them would orphan the installed PWA and its data). A personal, single-page web app (Vietnamese UI): rate each day 1–5 by tapping/dragging a vertical bar, see the weekly average, read a static fat-loss guide ("Cẩm nang"). Plain HTML/CSS/JS — no build step, no runtime dependencies, no backend, no linter. It is a PWA meant to be installed on the owner's iPhone home screen (a deliberate choice over a native app): manifest, icons, an offline service worker, self-hosted fonts, light/dark themes.
 
 ## Commands
 
@@ -46,7 +46,8 @@ The service worker serves the previously cached copy first, also on localhost: a
 
 ## Styling
 
-- Colours are CSS custom properties in `:root`; dark mode only overrides them inside `@media (prefers-color-scheme: dark)`. Use the tokens, not hex values: `--ink` is the text colour (light in dark mode), so "ink background + paper text" chips invert automatically; text on yellow uses `--on-tape` (always dark); the bar top line is `--cap` (hidden in dark mode); toasts use `--toast-bg/--toast-fg`; shadows use `rgba(var(--shadow-rgb), a)`. `::backdrop` doesn't reliably inherit custom properties, so its dark colour is set directly in the media block.
+- Colours are CSS custom properties in `:root`; dark mode only overrides them inside `@media (prefers-color-scheme: dark)`. Use the tokens, not hex values: `--ink` is the text colour (light in dark mode), so "ink background + paper text" chips invert automatically; bars are `--bar` on `--track`, and `--accent` (plum) marks today and the selected week; toasts use `--toast-bg/--toast-fg/--toast-accent`; shadows use `rgba(var(--shadow-rgb), a)`. `::backdrop` doesn't reliably inherit custom properties, so its dark colour is set directly in the media block.
+- Look: quiet and elegant. Large serif figures (`--display`, Cormorant Garamond 600), no boxes or outlines around things, square corners. Same palette as the sibling apps Evenly (`chia-tien`) and Rently (`tien-tro`).
 - Fonts are self-hosted in `fonts/` (`fonts/fonts.css`, Latin + Vietnamese subsets only, OFL licensed).
 
 ## Security constraints

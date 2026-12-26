@@ -1,6 +1,6 @@
-# Giảm mỡ bụng
+# Leanly
 
-Trang web cá nhân, gồm:
+Trang web cá nhân giúp giảm mỡ bụng (tên cũ: Giảm mỡ bụng; đường link và tên repo vẫn là `giam-mo-bung`), gồm:
 
 - bảng tuần, tự chấm 1–5 điểm cho mỗi ngày theo cảm nhận bằng cách chạm hoặc kéo;
 - điểm trung bình của tuần;
@@ -60,7 +60,7 @@ App ở màn hình chính có dữ liệu riêng, không dùng chung với tab S
 
 ## Font
 
-Barlow Condensed và Be Vietnam Pro, chứa sẵn trong `fonts/` (chỉ bộ chữ Latin và tiếng Việt), theo giấy phép SIL Open Font License (`fonts/OFL-*.txt`).
+Cormorant Garamond và Be Vietnam Pro, chứa sẵn trong `fonts/` (chỉ bộ chữ Latin và tiếng Việt), theo giấy phép SIL Open Font License (`fonts/OFL-*.txt`).
 
 ## Ý tưởng sau này
 

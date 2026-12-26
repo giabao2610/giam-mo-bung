@@ -1,38 +1,40 @@
 :root {
   color-scheme: light dark;
 
-  --paper: #F4F7F6;      /* trắng gạch hồ bơi */
-  --surface: #FFFFFF;
-  --ink: #10343A;        /* mực xanh đậm */
-  --muted: #5B7175;
-  --line: #D3DFDC;
-  --tape: #F2C53D;       /* vàng */
-  --tape-deep: #D9A514;
-  --on-tape: #10343A;    /* chữ trên nền vàng: luôn tối, ở cả giao diện tối */
-  --cap: var(--ink);     /* vạch ở đỉnh cột vàng */
+  --paper: #EFEDF4;      /* tím khói */
+  --surface: #F8F6FB;
+  --ink: #2C1838;        /* tím cà */
+  --muted: #655672;
+  --line: #CFC8DA;
+  --track: #E0DAEA;      /* phần trống của thanh */
+  --bar: #A287C0;        /* phần đã chấm */
+  --accent: #7B2D5E;     /* mận: hôm nay, chỗ cần chú ý */
   --toast-bg: var(--ink);
   --toast-fg: var(--paper);
-  --shadow-rgb: 16, 52, 58;
+  --toast-accent: #D9B8E8;
+  --shadow-rgb: 44, 24, 56;
 
-  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --col-h: clamp(14rem, 45vh, 22rem);
-  --col-gap: .45rem;
+  --col-gap: .5rem;
 }
 
-/* Giao diện tối, theo cài đặt của máy. Chỉ đổi biến màu; tương phản chữ đều trên 6:1.
-   Mực (--ink) thành màu chữ sáng, nên chỗ nào "nền mực, chữ giấy" (nhãn hôm nay, nhãn điểm)
-   tự đảo thành nền sáng chữ tối. */
+/* Giao diện tối, theo cài đặt của máy. Chỉ đổi biến màu.
+   Mực (--ink) thành màu chữ sáng, nên chỗ nào "nền mực, chữ giấy" (tab đang chọn, nhãn hôm nay,
+   nhãn điểm) tự đảo thành nền sáng chữ tối. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0E1D20;
-    --surface: #16292C;
-    --ink: #E3ECEA;
-    --muted: #97ABA9;
-    --line: #2B4145;
-    --cap: var(--tape);  /* cột vàng trên nền tối đã rõ (9:1), vạch sáng ở đỉnh chỉ làm rối */
-    --toast-bg: #24393D;
+    --paper: #1B1222;
+    --surface: #271B31;
+    --ink: #EFEAF5;
+    --muted: #B3A6C2;
+    --line: #45374F;
+    --track: #2F2339;
+    --bar: #8F76AD;
+    --accent: #E8A0C8;
+    --toast-bg: #3A2B47;
     --toast-fg: var(--ink);
     --shadow-rgb: 0, 0, 0;
   }
@@ -50,15 +52,15 @@ body {
   font-family: var(--body);
   font-size: 1rem;
   line-height: 1.55;
+  font-variant-numeric: lining-nums tabular-nums;
   -webkit-font-smoothing: antialiased;
   background: var(--paper);
 }
 
 button { font: inherit; color: inherit; }
 
-/* Viền focus màu mực: vàng trên nền sáng chỉ đạt khoảng 2:1, không đủ nhìn. */
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -84,47 +86,48 @@ button { font: inherit; color: inherit; }
   top: 0;
   z-index: 10;
   background: var(--paper);
-  border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top);
 }
 
 .top-inner {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding-top: .9rem;
+  padding-bottom: .7rem;
 }
 
 .brand {
   margin: 0;
-  padding: .7rem 0 .6rem;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.6rem;
+  font-size: 2.3rem;
   line-height: 1;
-  letter-spacing: .01em;
+  letter-spacing: -.01em;
   white-space: nowrap;
 }
 
-.top-right { display: flex; align-items: flex-end; gap: .35rem; }
+.top-right { display: flex; align-items: center; gap: .4rem; }
 
 .tabs { display: flex; gap: .15rem; flex: none; }
 
 .tab {
   background: none;
   border: 0;
-  padding: .75rem .5rem .65rem;
-  font-size: .95rem;
+  min-height: 2.25rem;
+  padding: .35rem .8rem;
+  border-radius: 999px;
+  font-size: .9rem;
   font-weight: 500;
-  color: var(--muted);
-  border-bottom: 3px solid transparent;
+  color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tab[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--tape);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .info-btn {
@@ -132,10 +135,9 @@ button { font: inherit; color: inherit; }
   place-content: center;
   width: 2rem;
   height: 2rem;
-  margin-bottom: .5rem;
   padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: none;
+  border: 0;
   border-radius: 50%;
   cursor: pointer;
 }
@@ -160,14 +162,14 @@ button { font: inherit; color: inherit; }
   margin: auto auto 0;
   padding: 0;
   border: 0;
-  border-radius: 16px 16px 0 0;
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 -10px 40px rgba(var(--shadow-rgb), .2);
   overflow: auto;
 }
 
-.sheet::backdrop { background: rgba(16, 52, 58, .35); }
+.sheet::backdrop { background: rgba(44, 24, 56, .4); }
 
 .sheet[open] { animation: sheet-up .22s cubic-bezier(.2, .8, .2, 1); }
 
@@ -190,7 +192,7 @@ button { font: inherit; color: inherit; }
   margin: .9rem 0 .3rem;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.3rem;
+  font-size: 1.65rem;
   line-height: 1.2;
 }
 
@@ -221,11 +223,11 @@ button { font: inherit; color: inherit; }
 .btn {
   min-height: 2.75rem;
   padding: .4rem .9rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 0;
   color: var(--ink);
-  font-size: .875rem;
+  font-size: .9rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -236,7 +238,7 @@ button { font: inherit; color: inherit; }
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: .5rem;
-  margin: 1.25rem 0 .5rem;
+  margin: .9rem 0 0;
 }
 
 .head { position: relative; text-align: center; }
@@ -250,11 +252,11 @@ button { font: inherit; color: inherit; }
   padding: .3rem .5rem;
   background: none;
   border: 0;
-  border-radius: 8px;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1.7rem;
-  line-height: 1.1;
+  border-radius: 0;
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -298,8 +300,8 @@ button { font: inherit; color: inherit; }
   border: 0;
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--tape-deep);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -308,9 +310,9 @@ button { font: inherit; color: inherit; }
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: 1.4rem;
+  border: 0;
+  background: none;
+  font-size: 1.7rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -320,13 +322,27 @@ button { font: inherit; color: inherit; }
 /* ===== Tổng kết tuần ===== */
 .summary { margin: 1rem 0 1.5rem; }
 
+/* Giữ nguyên chiều cao khi chuyển từ "Chưa chấm ngày nào" sang nhận xét, để các thanh không nhảy lúc đang chạm. */
+.score { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; height: 4.25rem; }
+
 .verdict {
   margin: 0;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 3rem;
+  font-size: 4.25rem;
   line-height: 1;
-  letter-spacing: -.005em;
+  letter-spacing: -.015em;
+}
+
+/* Tuần chưa chấm thì đây là một câu, không phải một từ. */
+.verdict.is-none { font-size: 2.4rem; }
+
+.avg {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 2.75rem;
+  line-height: 1;
 }
 
 .count { margin: .4rem 0 0; font-size: .9rem; color: var(--muted); }
@@ -343,25 +359,20 @@ button { font: inherit; color: inherit; }
 .track {
   position: relative;
   height: var(--col-h);
-  background-color: var(--surface);
-  background-image: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 20%);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  background-color: var(--track);
+  /* Vạch chia mờ để biết mỗi điểm cao chừng nào. */
+  background-image: repeating-linear-gradient(to top, var(--paper) 0 1px, transparent 1px 20%);
+  border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color .15s;
 }
 
-.track.is-today { border-color: var(--muted); }
-.track.is-dragging { border-color: var(--tape-deep); }
-
 .track.is-future {
-  background: transparent;
-  border-style: dashed;
+  opacity: .5;
   cursor: default;
 }
 
@@ -371,10 +382,12 @@ button { font: inherit; color: inherit; }
   right: 0;
   bottom: 0;
   height: 0;
-  background: var(--tape);
-  border-top: 2px solid var(--cap);
+  background: var(--bar);
   transition: height .3s cubic-bezier(.2, .8, .2, 1);
 }
+
+
+.track.is-today .fill { background: var(--accent); }
 
 /* Hôm nay chưa chấm: dấu "+" ở đáy thanh để biết là bấm được */
 .track.is-today.is-empty::after {
@@ -387,11 +400,10 @@ button { font: inherit; color: inherit; }
   font-size: 1.6rem;
   font-weight: 400;
   line-height: 1;
-  color: var(--tape-deep);
+  color: var(--accent);
   pointer-events: none;
 }
 
-.track.is-empty .fill { border-top: 0; }
 .track.is-dragging .fill { transition: none; }
 
 .lab {
@@ -406,7 +418,7 @@ button { font: inherit; color: inherit; }
 .lab-val {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.25rem;
+  font-size: 1.6rem;
   line-height: 1;
 }
 
@@ -430,23 +442,23 @@ button { font: inherit; color: inherit; }
   padding: .3rem .65rem;
   background: var(--ink);
   color: var(--paper);
-  border-radius: 8px;
+  border-radius: 2px;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
 }
 
 /* ===== 8 tuần gần nhất =====
-   Cùng kiểu với bảng tuần: cột vàng có vạch mực ở đỉnh. Thang cố định 0–5 cho mọi tuần. */
+   Cùng kiểu với bảng tuần. Thang cố định 0–5 cho mọi tuần. */
 .trend { margin-bottom: 2rem; }
 
 .trend-title {
   margin: 0 0 .5rem;
-  font-size: .8rem;
-  font-weight: 600;
+  font-size: .9rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -483,10 +495,11 @@ button { font: inherit; color: inherit; }
   width: min(1.5rem, 70%);
   height: calc((100% - 1.1rem) * var(--f, 0));
   transform: translateX(-50%);
-  background: var(--tape);
-  border-top: 2px solid var(--cap);
-  border-radius: 3px 3px 0 0;
+  background: var(--bar);
+  border-radius: 2px 2px 0 0;
 }
+
+.tcol.is-selected .tbar { background: var(--accent); }
 
 .tval {
   position: absolute;
@@ -495,7 +508,7 @@ button { font: inherit; color: inherit; }
   bottom: calc((100% - 1.1rem) * var(--f, 0) + .15rem);
   font-family: var(--display);
   font-weight: 600;
-  font-size: .95rem;
+  font-size: 1.2rem;
   line-height: 1;
   text-align: center;
 }
@@ -527,7 +540,7 @@ button { font: inherit; color: inherit; }
   padding: .6rem 1rem;
   background: var(--toast-bg);
   color: var(--toast-fg);
-  border-radius: 10px;
+  border-radius: 2px;
   box-shadow: 0 10px 30px rgba(var(--shadow-rgb), .25);
   font-size: .875rem;
   line-height: 1.4;
@@ -545,17 +558,17 @@ button { font: inherit; color: inherit; }
 
 .toast-msg { margin: 0; }
 
-.toast :focus-visible { outline-color: var(--tape); }
+.toast :focus-visible { outline-color: var(--toast-accent); }
 
 .toast-btn {
   flex: none;
   min-height: 2.25rem;
   margin-right: -.4rem;
   padding: .3rem .8rem;
-  background: var(--tape);
+  background: var(--toast-accent);
   border: 0;
-  border-radius: 6px;
-  color: var(--on-tape);
+  border-radius: 2px;
+  color: #2C1838;
   font-weight: 600;
   cursor: pointer;
 }
@@ -573,7 +586,7 @@ button { font: inherit; color: inherit; }
   padding: 1.1rem 0;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.45rem;
+  font-size: 1.75rem;
   line-height: 1.15;
   cursor: pointer;
   list-style: none;
@@ -588,19 +601,16 @@ button { font: inherit; color: inherit; }
   height: 1.9rem;
   display: grid;
   place-content: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
   font-family: var(--body);
   font-weight: 400;
-  font-size: 1.2rem;
-  background: var(--surface);
+  font-size: 1.4rem;
 }
 
-.tips details[open] summary::after { content: "–"; background: var(--tape); border-color: var(--tape); color: var(--on-tape); }
+.tips details[open] summary::after { content: "–"; color: var(--accent); }
 
 .tips ul { margin: 0 0 1.25rem; padding-left: 1.15rem; max-width: 65ch; }
 .tips li { margin-bottom: .65rem; }
-.tips li::marker { color: var(--tape-deep); }
+.tips li::marker { color: var(--accent); }
 
 .table-wrap { overflow-x: auto; margin-bottom: 1.25rem; }
 
@@ -634,10 +644,12 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 380px) {
   :root { --col-gap: .35rem; }
-  .brand { font-size: 1.3rem; }
-  .tab { padding-left: .35rem; padding-right: .35rem; font-size: .875rem; }
+  .brand { font-size: 1.9rem; }
+  .tab { padding-left: .6rem; padding-right: .6rem; font-size: .85rem; }
   .nav-btn { width: 2.1rem; height: 2.1rem; font-size: 1.2rem; }
-  .verdict { font-size: 2.5rem; }
+  .score { height: 3.5rem; }
+  .verdict { font-size: 3.5rem; }
+  .verdict.is-none { font-size: 1.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
