@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -39,4 +40,42 @@ test('manifest đọc được và các biểu tượng đều có thật', () =
   for (const icon of m.icons) assert.ok(exists(icon.src), `thiếu ${icon.src}`);
   const touch = read('index.html').match(/<link rel="apple-touch-icon" href="([^"]+)"/);
   assert.ok(touch && exists(touch[1]), 'thiếu apple-touch-icon');
+});
+
+/* Chạy sw.js với cache và mạng giả. site.deploy đổi là như vừa push: GitHub Pages đổi ETag của mọi tệp, kể cả tệp không sửa. */
+function worker(site) {
+  const on = {}, said = [], store = new Map();
+  let clock = 0;
+  const open = async name => {
+    if (!store.has(name)) store.set(name, new Map());
+    const files = store.get(name);
+    return { match: async f => files.get(f)?.clone(), put: async (f, res) => { files.set(f, new Response(await res.arrayBuffer(), res)); } };
+  };
+  vm.runInNewContext(read('sw.js'), {
+    self: {
+      addEventListener: (type, fn) => { on[type] = fn; }, skipWaiting() {}, registration: { scope: 'http://app/' },
+      clients: { claim() {}, matchAll: async () => [{ url: 'http://app/', postMessage: m => said.push(m) }] },
+    },
+    caches: { open, keys: async () => [...store.keys()], delete: async name => store.delete(name) },
+    fetch: async f => new Response(site[f] ?? f, { headers: { etag: `"${site.deploy}"` } }),
+    Response, Date: { now: () => ++clock },
+  });
+  const run = async (type, data) => { let job; on[type]({ data, waitUntil: p => { job = p; } }); await job; };
+  const saved = async f => { assert.equal(store.size, 1, 'chỉ giữ một bộ'); return (await (await open([...store.keys()][0])).match(f)).text(); };
+  return { run, said, saved };
+}
+
+test('app chỉ báo có bản mới khi tệp của app đổi, không phải mỗi lần push', async () => {
+  const site = { deploy: 1, 'app.js': 'điểm 4' };
+  const { run, said, saved } = worker(site);
+  await run('install');
+  assert.deepEqual([said, await saved('app.js')], [[], 'điểm 4'], 'lần đầu thì không có gì để báo');
+
+  site.deploy = 2;
+  await run('message', 'check');
+  assert.deepEqual(said, [], 'chỉ sửa tài liệu');
+
+  Object.assign(site, { deploy: 3, 'app.js': 'điểm 5' }); // dài bằng nhau
+  await run('message', 'check');
+  assert.deepEqual([said, await saved('app.js'), await saved('data.js')], [['updated'], 'điểm 5', 'data.js']);
 });

@@ -96,13 +96,17 @@ async function download() {
   for (const w of wins) if (w.url.startsWith(self.registration.scope)) w.postMessage('updated');
 }
 
-/* So bằng ETag hoặc Last-Modified. Máy chủ không gửi cả hai thì coi như đã đổi. */
-const tag = res => res.headers.get('etag') || res.headers.get('last-modified') || '';
-
+/* So từng byte, đừng so ETag: GitHub Pages đổi ETag của mọi tệp sau mỗi lần push, kể cả khi chỉ sửa tài liệu,
+   nên app sẽ báo có bản mới mà chẳng có gì mới. */
 async function unchanged(cache, fresh) {
   for (let i = 0; i < FILES.length; i++) {
     const prev = await cache.match(FILES[i]);
-    if (!prev || !tag(prev) || tag(prev) !== tag(fresh[i])) return false;
+    if (!prev || !same(await prev.arrayBuffer(), await fresh[i].clone().arrayBuffer())) return false;
   }
   return true;
+}
+
+function same(a, b) {
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  return x.length === y.length && x.every((v, i) => v === y[i]);
 }
