@@ -47,7 +47,7 @@ The service worker serves the previously cached copy first, also on localhost: a
 ## Styling
 
 - Colours are CSS custom properties in `:root`; dark mode only overrides them inside `@media (prefers-color-scheme: dark)`. Use the tokens, not hex values: `--ink` is the text colour (light in dark mode), so "ink background + paper text" chips invert automatically; bars are `--bar` on `--track`, and `--accent` (plum) marks today and the selected week; toasts use `--toast-bg/--toast-fg/--toast-accent`; shadows use `rgba(var(--shadow-rgb), a)`. `::backdrop` doesn't reliably inherit custom properties, so its dark colour is set directly in the media block.
-- Look: quiet and elegant. Large serif figures (`--display`, Cormorant Garamond 600), no boxes or outlines around things, square corners. Same palette as the sibling apps Evenly (`chia-tien`) and Rently (`tien-tro`).
+- Look: quiet and elegant. Large serif figures (`--display`, Cormorant Garamond 600), no boxes or outlines around things, square corners. Same palette as the sibling apps Evenly and Rently (`tien-tro`).
 - Fonts are self-hosted in `fonts/` (`fonts/fonts.css`, Latin + Vietnamese subsets only, OFL licensed).
 
 ## Security constraints
@@ -55,6 +55,7 @@ The service worker serves the previously cached copy first, also on localhost: a
 - `index.html` has a CSP meta tag: `script-src 'self'` (no inline scripts or `on*` attributes), `style-src` without `'unsafe-inline'` (no `style=` attributes or `<style>` blocks; setting `el.style` from JS is fine), `connect-src 'none'` (any network feature, e.g. the AI idea in ROADMAP, must widen it), `font-src 'self'`. The page CSP doesn't cover `sw.js` (workers get their own policy from headers, and GitHub Pages sends none), so the service worker's own `fetch` calls aren't blocked by `connect-src`.
 - `innerHTML` templates interpolate only values generated from dates/constants; imported JSON is untrusted, so never render its contents through `innerHTML`.
 - Never commit API keys (public repo); ROADMAP expects a user-supplied key stored on the device.
+- Keep `.nojekyll`: without it GitHub Pages turns the `.md` files into web pages whose default theme loads a script from cdnjs, on an origin shared with the sibling apps and their saved data.
 
 ## Docs
 
